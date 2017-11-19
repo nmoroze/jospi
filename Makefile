@@ -1,11 +1,16 @@
-OBJECTS := obj/boot.o obj/init.o
+SOURCES := $(wildcard kern/*.c)
+SOURCES += $(wildcard lib/*.c)
+
+OBJECTS := $(patsubst %.c, obj/%.o, $(SOURCES))
+OBJECTS += obj/boot.o
+
 ELF = obj/kernel.elf
 BIN = obj/kernel.bin
 
 GCCPREFIX := arm-none-eabi-
 
 CC	:= $(GCCPREFIX)gcc 
-CFLAGS := -mcpu=arm1176jzf-s -fpic -ffreestanding
+CFLAGS := -mcpu=arm1176jzf-s -fpic -ffreestanding -I .
 
 OBJCOPY	:= $(GCCPREFIX)objcopy
 
@@ -15,19 +20,23 @@ QEMUOPTS = -m 256 -M raspi2 -serial stdio -kernel $(ELF)
 all: $(ELF) $(BIN)
 
 obj/boot.o: boot/boot.S
-	mkdir -p obj/
+	@mkdir -p obj/
 	$(CC) $(CFLAGS) -c boot/boot.S -o obj/boot.o
 
-obj/init.o: kern/init.c
-	mkdir -p obj/
-	$(CC) $(CFLAGS) -c kern/init.c -o obj/init.o
+obj/kern/%.o: kern/%.c
+	@mkdir -p obj/kern/
+	$(CC) $(CFLAGS) -c $< -o $@
+
+obj/lib/%.o: lib/%.c
+	@mkdir -p obj/lib/
+	$(CC) $(CFLAGS) -c $< -o $@
 
 $(ELF): $(OBJECTS)
-	mkdir -p obj/
+	@mkdir -p obj/
 	$(CC) -T kernel.ld -o $(ELF) -ffreestanding -O2 -nostdlib $(OBJECTS)
 
 $(BIN): $(ELF)
-	mkdir -p obj/
+	@mkdir -p obj/
 	$(OBJCOPY) $(ELF) -O binary $(BIN) 
 
 qemu: $(ELF) 
