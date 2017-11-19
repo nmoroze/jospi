@@ -1,6 +1,7 @@
 #include <inc/stdio.h>
 #include <inc/string.h>
 
+#include <kern/monitor.h>
 #include <kern/console.h>
  
 #if defined(__cplusplus)
@@ -19,5 +20,5 @@ void kernel_main(uint32_t r0, uint32_t r1, uint32_t atags)
 
 	cprintf("6828 decimal is %o octal!\n", 6828);
  
-	while (1); // spin 
+	monitor();
 }
