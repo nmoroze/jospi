@@ -42,6 +42,9 @@ $(BIN): $(ELF)
 qemu: $(ELF) 
 	$(QEMU) $(QEMUOPTS)
 
+qemu-gdb: $(ELF)
+	$(QEMU) $(QEMUOPTS) -s -S
+
 clean:
 	rm -rf obj/ qemu.log
 
