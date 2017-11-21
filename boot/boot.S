@@ -32,8 +32,8 @@ _start:
 	cmp r4, r9
 	blo 1b
  
-	// Call kernel_main
-	ldr r3, =kernel_main
+	// Call kernel entry point
+	ldr r3, =arm_init
 	blx r3
  
 	// halt
