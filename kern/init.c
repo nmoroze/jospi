@@ -6,9 +6,9 @@
 #include <kern/console.h>
  
 #if defined(__cplusplus)
-extern "C" /* Use C linkage for kernel_main. */
+extern "C" /* Use C linkage for arm_init. */
 #endif
-void kernel_main(uint32_t r0, uint32_t r1, uint32_t atags)
+void arm_init(uint32_t r0, uint32_t r1, uint32_t atags)
 {
 	// Declare as unused
 	(void) r0;
