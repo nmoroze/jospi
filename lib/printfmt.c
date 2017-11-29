@@ -37,25 +37,6 @@ static const char * const error_string[MAXERROR] =
 	[E_NOT_SUPP]	= "operation not supported",
 };
 
-int 
-modulo(int num, int base) 
-{
-	while (num > base) 
-		num -= base;
-	return num;	
-}
-
-int
-divide(int num, int base)
-{
-	int count = 0;
-	while (num > base) {
-		num -= base;
-		count++;
-	}
-	return count;
-}
-
 /*
  * Print a number (base <= 16) in reverse order,
  * using specified putch function and associated pointer putdat.
@@ -66,7 +47,7 @@ printnum(void (*putch)(int, void*), void *putdat,
 {
 	// first recursively print all preceding (more significant) digits
 	if (num >= base) {
-		printnum(putch, putdat, divide(num, base), base, width - 1, padc);
+		printnum(putch, putdat, num / base, base, width - 1, padc);
 	} else {
 		// print any needed pad characters before first digit
 		while (--width > 0)
@@ -74,7 +55,7 @@ printnum(void (*putch)(int, void*), void *putdat,
 	}
 
 	// then print this (the least significant) digit
-	putch("0123456789abcdef"[modulo(num, base)], putdat);
+	putch("0123456789abcdef"[num % base], putdat);
 }
 
 // Get an unsigned int of various possible sizes from a varargs list,
