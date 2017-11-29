@@ -2,7 +2,7 @@ SOURCES := $(wildcard kern/*.c)
 SOURCES += $(wildcard lib/*.c)
 
 OBJECTS := $(patsubst %.c, obj/%.o, $(SOURCES))
-OBJECTS += obj/boot.o
+OBJECTS += obj/entry.o
 
 ELF = obj/kernel.elf
 BIN = obj/kernel.bin
@@ -19,9 +19,9 @@ QEMUOPTS = -m 256 -M raspi2 -serial stdio -kernel $(ELF)
 
 all: $(ELF) $(BIN)
 
-obj/boot.o: boot/boot.S
+obj/entry.o: kern/entry.S
 	@mkdir -p obj/
-	$(CC) $(CFLAGS) -c boot/boot.S -o obj/boot.o
+	$(CC) $(CFLAGS) -c kern/entry.S -o obj/entry.o
 
 obj/kern/%.o: kern/%.c
 	@mkdir -p obj/kern/
