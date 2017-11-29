@@ -31,7 +31,12 @@ _start:
 2:
 	cmp r4, r9
 	blo 1b
- 
+
+	// turn MMU on
+	mrc p15, 0, r0, c1, c0, 0
+	orr r0, r0, #0x1
+	mcr p15, 0, r0, c1, c0, 0
+
 	// Call kernel entry point
 	ldr r3, =arm_init
 	blx r3
