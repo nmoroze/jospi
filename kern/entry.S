@@ -1,5 +1,5 @@
 // To keep this in the first portion of the binary.
-.section ".text.boot"
+.section ".text.entry"
  
 // Make _start global.
 .globl _start
@@ -33,9 +33,9 @@ _start:
 	blo 1b
 
 	// turn MMU on
-	mrc p15, 0, r0, c1, c0, 0
-	orr r0, r0, #0x1
-	mcr p15, 0, r0, c1, c0, 0
+	// mrc p15, 0, r0, c1, c0, 0
+	// orr r0, r0, #0x1
+	// mcr p15, 0, r0, c1, c0, 0
 
 	// Call kernel entry point
 	ldr r3, =arm_init

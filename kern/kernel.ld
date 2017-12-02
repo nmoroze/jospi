@@ -5,14 +5,18 @@ SECTIONS
     /* Starts at LOADER_ADDR. */
     . = 0x8000;
     __start = .;
-    __text_start = .;
-    .text :
-    {
-        KEEP(*(.text.boot))
-        *(.text)
-    }
+    .entrytext : {
+        KEEP(*(.text.entry))
+	}
+
+    /* link the rest of the kernel at high address */
+	. = . + 0xF0000000;
+
+	.text : AT(code_start - 0xF0000000) {
+        code_start = .;
+		*(.text) 
+	}
     . = ALIGN(4096); /* align to page size */
-    __text_end = .;
  
     __rodata_start = .;
     .rodata :
