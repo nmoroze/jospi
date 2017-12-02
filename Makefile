@@ -33,7 +33,7 @@ obj/lib/%.o: lib/%.c
 
 $(ELF): $(OBJECTS)
 	@mkdir -p obj/
-	$(CC) -T kernel.ld -o $(ELF) -ffreestanding -O2 -nostdlib $(OBJECTS) -lgcc
+	$(CC) -T kern/kernel.ld -o $(ELF) -ffreestanding -O2 -nostdlib $(OBJECTS) -lgcc
 
 $(BIN): $(ELF)
 	@mkdir -p obj/
