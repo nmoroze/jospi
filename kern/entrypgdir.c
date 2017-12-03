@@ -3,7 +3,7 @@
 
 pte_t entry_pgtable[NPTENTRIES];
 
-__attribute__((__aligned__(PGSIZE)))
+__attribute__((__aligned__(PGSIZE*4)))
 pde_t entry_pgdir[NPDENTRIES] = {
 	// Map VA's [0, 4MB) to PA's [0, 4MB)
 	[0]
@@ -16,7 +16,7 @@ pde_t entry_pgdir[NPDENTRIES] = {
 
 // Entry 0 of the page table maps to physical page 0, entry 1 to
 // physical page 1, etc.
-__attribute__((__aligned__(PGSIZE)))
+__attribute__((__aligned__(PGSIZE*4)))
 pte_t entry_pgtable[NPTENTRIES] = {
 	0x000000 | PTE_P | PTE_W,
 	0x001000 | PTE_P | PTE_W,
