@@ -39,8 +39,12 @@ _start:
 
 	// set up MMU
 
+	// set up domain access stuff
+    mov r6, #0x3
+	mcr p15, 0, r6, c3, c0, 0
+
 	// TTBCR setup
-	mrc p15, 0, r5, c1, c0, 2
+	mrc p15, 0, r5, c2, c0, 2
 	and r5, r5, #0x7ffffff8 // clear first bit and last 3 bits
 	// Leave n as 0, so that we don't need to use TTBR1.
 	// technically recommended ARM way: /// orr r5, r5, #0x2 // set n to 2, so x is 12, which allows addressing page table with granularity of 2^12 bytes (size of page in JOS)
