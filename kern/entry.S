@@ -32,10 +32,26 @@ _start:
 	cmp r4, r9
 	blo 1b
 
+	// set up MMU
+
+	// TTBCR setup
+	mrc p15, 0, r5, c1, c0, 2
+	and r5, r5, #0x7ffffff8 // clear first bit and last 3 bits
+	// Leave n as 0, so that we don't need to use TTBR1.
+	// technically recommended ARM way: /// orr r5, r5, #0x2 // set n to 2, so x is 12, which allows addressing page table with granularity of 2^12 bytes (size of page in JOS)
+	mcr p15, 0, r5, c2, c0, 2 // write r5 as TTBCR
+	// TTBR0 setup
+	mrc p15, 0, r5, c2, c0, 0 // read TTBR0 as r5
+	and r5, r5, #0x3fc0 // clear first 18 bits and last 6 bits (we need to clear first 20-n bit, and n=0)
+	// for n=2 case: // and r5, r5, #0xfc0 // clear first 20 bits and last 6 bits
+	mcr p15, 0, r5, c2, c0, 0 // write r5 as TTBR0
+
 	// turn MMU on
-	// mrc p15, 0, r0, c1, c0, 0
-	// orr r0, r0, #0x1
-	// mcr p15, 0, r0, c1, c0, 0
+	mrc p15, 0, r5, c1, c0, 0
+	orr r5, r5, #0x1
+	mcr p15, 0, r5, c1, c0, 0
+
+	mov r5, #0 // reset r5 to 0
 
 	// Call kernel entry point
 	ldr r3, =arm_init
