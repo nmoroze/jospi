@@ -1,3 +1,5 @@
+#include <inc/memlayout.h>
+
 // To keep this in the first portion of the binary.
 .section ".text.entry"
  
@@ -10,6 +12,9 @@
 // r1 -> 0x00000C42
 // r2 -> 0x00000100 - start of ATAGS
 // preserve these registers as argument for kernel_main
+
+#define	RELOC(x) ((x) - KERNBASE)
+
 _start:
 	// Setup the stack.
 	mov sp, #0x8000
@@ -44,6 +49,13 @@ _start:
 	mrc p15, 0, r5, c2, c0, 0 // read TTBR0 as r5
 	and r5, r5, #0x3fc0 // clear first 18 bits and last 6 bits (we need to clear first 20-n bit, and n=0)
 	// for n=2 case: // and r5, r5, #0xfc0 // clear first 20 bits and last 6 bits
+
+
+	ldr r6, =entry_pgdir
+	sub r6, r6, #KERNBASE
+	orr r5, r5, r6
+	mov r6, #0
+
 	mcr p15, 0, r5, c2, c0, 0 // write r5 as TTBR0
 
 	// turn MMU on
