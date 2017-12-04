@@ -9,8 +9,11 @@ pte_t mmio_entry_pgtable[NPTENTRIES];
 
 __attribute__((__aligned__(PGSIZE*4)))
 pde_t entry_pgdir[NPDENTRIES] = {
-	// Map VA's [0, 1MB) to PA's [0, 1MB)
+	// Map VA's [0, 4MB) to PA's [0, 4MB)
 	[0] = ((uintptr_t)entry_pgtable - KERNBASE) + PGTABLEFLAG,
+	[1] = ((uintptr_t)entry_pgtable_1 - KERNBASE) + PGTABLEFLAG,
+	[2] = ((uintptr_t)entry_pgtable_2 - KERNBASE) + PGTABLEFLAG,
+	[3] = ((uintptr_t)entry_pgtable_3 - KERNBASE) + PGTABLEFLAG,
 	// Map MMIO 
 	[MMIOBASE>>PDXSHIFT] = ((uintptr_t)mmio_entry_pgtable - KERNBASE) + PGTABLEFLAG,
 	// Map VA's [KERNBASE, KERNBASE+4MB) to PA's [0, 4MB)

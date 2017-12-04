@@ -92,12 +92,12 @@ mem_init(void)
 	// this is 0x10000000 / 4 kb
 	npages = 0x10000;
 
-
-	//////////////////////////////////////////////////////////////////////
-	// create initial page directory.
-	kern_pgdir = (pde_t *) boot_alloc(PGSIZE * 4); // TODO check this size
-	memset(kern_pgdir, 0, PGSIZE);
-
+	// kern_pgdir must be aligned to PGSIZE * 4
+	while ((uintptr_t) boot_alloc(0) % (PGSIZE * 4) != 0) 
+		boot_alloc(1);
+   	kern_pgdir = (pde_t *) boot_alloc(PGSIZE * 4);
+   	memset(kern_pgdir, 0, PGSIZE * 4);
+   
 	//////////////////////////////////////////////////////////////////////
 	// Recursively insert PD in itself as a page table, to form
 	// a virtual page table at virtual address UVPT.
@@ -105,8 +105,7 @@ mem_init(void)
 	// following line.)
 
 	// Permissions: kernel R, user R
-	kern_pgdir[PDX(UVPT)] = PADDR(kern_pgdir) | PTE_U | PTE_P;
-	cprintf("kern_pgdir[PDX(UVPT)] = %08x\n", PADDR(kern_pgdir) | PTE_U | PTE_P);
+	kern_pgdir[PDX(UVPT)] = PADDR(kern_pgdir) | PDE_P;
 
 	//////////////////////////////////////////////////////////////////////
 	// Allocate an array of npages 'struct PageInfo's and store it in 'pages'.
@@ -208,12 +207,10 @@ mem_init(void)
 	// kern_pgdir wrong.
 	//lcr3(PADDR(kern_pgdir));
 	uint32_t ttbr0 = rttbr0();
-	cprintf("ttbr0: %08x\n", ttbr0);
 	ttbr0 &= 0x3fff; // clear first 18 bits
 	ttbr0 |= (PADDR(kern_pgdir) & ~0x3fff);
-	cprintf("val: %08x\n", (PADDR(kern_pgdir) & ~0x3fff));
-	cprintf("ttbr0: %08x\n", ttbr0);
 	lttbr0(ttbr0);
+	invlpg(NULL);
 
 	//////////////////check_page_free_list(0);
 
@@ -301,13 +298,11 @@ page_init(void)
 
 	// TODO: try and free more memory (because I know we can)
 	size_t i;
-	cprintf("Freeing pages\n");
 	for (i = kernel_end; i < 0x400; i++) {
 		pages[i].pp_ref = 0;
 		pages[i].pp_link = page_free_list;
 		page_free_list = &pages[i];
 	}
-	cprintf("done freeing pages!\n");
 }
 
 //
@@ -396,7 +391,7 @@ pgdir_walk(pde_t *pgdir, const void *va, int create)
 {
 	pde_t *pgdir_entry = &pgdir[PDX(va)];
 
-	if (!((*pgdir_entry) & PTE_P)) { // check if PTE exists
+	if (!((*pgdir_entry) & PDE_P)) { // check if PTE exists
 		if(!create)
 			return NULL;
 
@@ -408,7 +403,7 @@ pgdir_walk(pde_t *pgdir, const void *va, int create)
 		new_page->pp_ref += 1; 
 		
 		*pgdir_entry |= page2pa(new_page); 
-		*pgdir_entry |= PTE_U | PTE_W | PTE_P; 
+		*pgdir_entry |= PDE_P; 
 	}
 
 	pte_t *page_table = (pte_t*) KADDR(PTE_ADDR(*pgdir_entry)); // get page table
@@ -743,7 +738,6 @@ check_page_alloc(void)
 	for (pp = page_free_list, nfree = 0; pp; pp = pp->pp_link)
 		++nfree;
 
-	cprintf("Attempting to allocate three pages...\n");
 	// should be able to allocate three pages
 	pp0 = pp1 = pp2 = 0;
 	assert((pp0 = page_alloc(0)));
@@ -756,7 +750,6 @@ check_page_alloc(void)
 	assert(page2pa(pp0) < npages*PGSIZE);
 	assert(page2pa(pp1) < npages*PGSIZE);
 	assert(page2pa(pp2) < npages*PGSIZE);
-	cprintf("Allocation succeeded!\n");
 
 	// temporarily steal the rest of the free pages
 	fl = page_free_list;
@@ -765,7 +758,6 @@ check_page_alloc(void)
 	// should be no free memory
 	assert(!page_alloc(0));
 
-	cprintf("Attempting to free and re-allocate pages...\n");
 	// free and re-allocate?
 	page_free(pp0);
 	page_free(pp1);
@@ -778,11 +770,8 @@ check_page_alloc(void)
 	assert(pp1 && pp1 != pp0);
 	assert(pp2 && pp2 != pp1 && pp2 != pp0);
 	assert(!page_alloc(0));
-	cprintf("Free and re-allocate succeeded!\n");
 
-	cprintf("Testing flags...\n");
 	// test flags
-	cprintf("pp0: %08x\n", page2kva(pp0));
 	memset(page2kva(pp0), 1, PGSIZE);
 	page_free(pp0);
 	assert((pp = page_alloc(ALLOC_ZERO)));
@@ -790,7 +779,6 @@ check_page_alloc(void)
 	c = page2kva(pp);
 	for (i = 0; i < PGSIZE; i++)
 		assert(c[i] == 0);
-	cprintf("Flag test succeeded!\n");
 
 	// give free list back
 	page_free_list = fl;
@@ -858,12 +846,11 @@ check_kern_pgdir(void)
 		case PDX(UPAGES):
 //		case PDX(UENVS):
 		case PDX(MMIOBASE):
-			assert(pgdir[i] & PTE_P);
+			assert(pgdir[i] & PDE_P);
 			break;
 		default:
 			if (i >= PDX(KERNBASE)) {
-				assert(pgdir[i] & PTE_P);
-				assert(pgdir[i] & PTE_W);
+				assert(pgdir[i] & PDE_P);
 			} else { 
 				assert(pgdir[i] == 0);
 			}
@@ -884,7 +871,7 @@ check_va2pa(pde_t *pgdir, uintptr_t va)
 	pte_t *p;
 
 	pgdir = &pgdir[PDX(va)];
-	if (!(*pgdir & PTE_P))
+	if (!(*pgdir & PDE_P))
 		return ~0;
 	p = (pte_t*) KADDR(PTE_ADDR(*pgdir));
 	if (!(p[PTX(va)] & PTE_P))
@@ -962,7 +949,6 @@ check_page(void)
 	assert(check_va2pa(kern_pgdir, PGSIZE) == page2pa(pp2));
 	assert(pp2->pp_ref == 1);
 	assert(*pgdir_walk(kern_pgdir, (void*) PGSIZE, 0) & PTE_U);
-	assert(kern_pgdir[0] & PTE_U);
 
 	// should be able to remap with fewer permissions
 	assert(page_insert(kern_pgdir, pp2, (void*) PGSIZE, PTE_W) == 0);
