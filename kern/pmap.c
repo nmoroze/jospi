@@ -86,13 +86,16 @@ mem_init(void)
 	uint32_t cr0;
 	size_t n;
 
-	// hardcode memory on raspi
-	npages = 250000;
+	// hardcode memory on raspi (1 GB/4 KB)
+	// npages = 250000;
+	// for now, artificially cap it at 2^32 - KERNBASE
+	// this is 0x10000000 / 4 kb
+	npages = 0x10000;
 
 
 	//////////////////////////////////////////////////////////////////////
 	// create initial page directory.
-	kern_pgdir = (pde_t *) boot_alloc(PGSIZE);
+	kern_pgdir = (pde_t *) boot_alloc(PGSIZE * 4); // TODO check this size
 	memset(kern_pgdir, 0, PGSIZE);
 
 	//////////////////////////////////////////////////////////////////////
@@ -103,6 +106,7 @@ mem_init(void)
 
 	// Permissions: kernel R, user R
 	kern_pgdir[PDX(UVPT)] = PADDR(kern_pgdir) | PTE_U | PTE_P;
+	cprintf("kern_pgdir[PDX(UVPT)] = %08x\n", PADDR(kern_pgdir) | PTE_U | PTE_P);
 
 	//////////////////////////////////////////////////////////////////////
 	// Allocate an array of npages 'struct PageInfo's and store it in 'pages'.
@@ -114,7 +118,6 @@ mem_init(void)
 
 	pages = (struct PageInfo *) boot_alloc(npages * sizeof(struct PageInfo)); 
 	memset(pages, 0, npages * sizeof(struct PageInfo));
-
 
 	//////////////////////////////////////////////////////////////////////
 	// Make 'envs' point to an array of size 'NENV' of 'struct Env'.
@@ -186,9 +189,13 @@ mem_init(void)
 	boot_map_region(kern_pgdir, (uintptr_t) KERNBASE,
 		0x10000000, 0, PTE_W); 
 
+
+	// Map physical address of MMIO
+	boot_map_region(kern_pgdir, (uintptr_t) MMIOBASE,
+		MMIOLIM-MMIOBASE, IOPHYSMEM, PTE_W);
+
 	// Initialize the SMP-related parts of the memory map
 	//////////////////mem_init_mp();
-
 	// Check that the initial page directory has been set up correctly.
 	check_kern_pgdir();
 
@@ -201,8 +208,11 @@ mem_init(void)
 	// kern_pgdir wrong.
 	//lcr3(PADDR(kern_pgdir));
 	uint32_t ttbr0 = rttbr0();
+	cprintf("ttbr0: %08x\n", ttbr0);
 	ttbr0 &= 0x3fff; // clear first 18 bits
 	ttbr0 |= (PADDR(kern_pgdir) & ~0x3fff);
+	cprintf("val: %08x\n", (PADDR(kern_pgdir) & ~0x3fff));
+	cprintf("ttbr0: %08x\n", ttbr0);
 	lttbr0(ttbr0);
 
 	//////////////////check_page_free_list(0);
@@ -286,17 +296,18 @@ page_init(void)
 	// free pages!
 
 	char * first_free_page_va = (char *) boot_alloc(0); 
-	int extphysmem = PGNUM(EXTPHYSMEM); 
 	int kernel_start = PGNUM(0x8000);
 	int kernel_end = PGNUM(PADDR(first_free_page_va)); 
 
+	// TODO: try and free more memory (because I know we can)
 	size_t i;
-	for (i = kernel_end; i < PGNUM(0x32f00000); i++) {
+	cprintf("Freeing pages\n");
+	for (i = kernel_end; i < 0x400; i++) {
 		pages[i].pp_ref = 0;
 		pages[i].pp_link = page_free_list;
 		page_free_list = &pages[i];
 	}
-
+	cprintf("done freeing pages!\n");
 }
 
 //
@@ -732,6 +743,7 @@ check_page_alloc(void)
 	for (pp = page_free_list, nfree = 0; pp; pp = pp->pp_link)
 		++nfree;
 
+	cprintf("Attempting to allocate three pages...\n");
 	// should be able to allocate three pages
 	pp0 = pp1 = pp2 = 0;
 	assert((pp0 = page_alloc(0)));
@@ -744,6 +756,7 @@ check_page_alloc(void)
 	assert(page2pa(pp0) < npages*PGSIZE);
 	assert(page2pa(pp1) < npages*PGSIZE);
 	assert(page2pa(pp2) < npages*PGSIZE);
+	cprintf("Allocation succeeded!\n");
 
 	// temporarily steal the rest of the free pages
 	fl = page_free_list;
@@ -752,6 +765,7 @@ check_page_alloc(void)
 	// should be no free memory
 	assert(!page_alloc(0));
 
+	cprintf("Attempting to free and re-allocate pages...\n");
 	// free and re-allocate?
 	page_free(pp0);
 	page_free(pp1);
@@ -764,8 +778,11 @@ check_page_alloc(void)
 	assert(pp1 && pp1 != pp0);
 	assert(pp2 && pp2 != pp1 && pp2 != pp0);
 	assert(!page_alloc(0));
+	cprintf("Free and re-allocate succeeded!\n");
 
+	cprintf("Testing flags...\n");
 	// test flags
+	cprintf("pp0: %08x\n", page2kva(pp0));
 	memset(page2kva(pp0), 1, PGSIZE);
 	page_free(pp0);
 	assert((pp = page_alloc(ALLOC_ZERO)));
@@ -773,6 +790,7 @@ check_page_alloc(void)
 	c = page2kva(pp);
 	for (i = 0; i < PGSIZE; i++)
 		assert(c[i] == 0);
+	cprintf("Flag test succeeded!\n");
 
 	// give free list back
 	page_free_list = fl;
@@ -817,8 +835,9 @@ check_kern_pgdir(void)
 	/////////	assert(check_va2pa(pgdir, UENVS + i) == PADDR(envs) + i);
 
 	// check phys mem
-	for (i = 0; i < npages * PGSIZE; i += PGSIZE)
+	for (i = 0; i < npages * PGSIZE; i += PGSIZE) {
 		assert(check_va2pa(pgdir, KERNBASE + i) == i);
+	}
 
 	// check kernel stack
 	// (updated in lab 4 to check per-CPU kernel stacks)
@@ -837,7 +856,7 @@ check_kern_pgdir(void)
 		case PDX(UVPT):
 		case PDX(KSTACKTOP-1):
 		case PDX(UPAGES):
-		case PDX(UENVS):
+//		case PDX(UENVS):
 		case PDX(MMIOBASE):
 			assert(pgdir[i] & PTE_P);
 			break;
@@ -845,8 +864,9 @@ check_kern_pgdir(void)
 			if (i >= PDX(KERNBASE)) {
 				assert(pgdir[i] & PTE_P);
 				assert(pgdir[i] & PTE_W);
-			} else
+			} else { 
 				assert(pgdir[i] == 0);
+			}
 			break;
 		}
 	}

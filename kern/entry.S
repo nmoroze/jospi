@@ -17,7 +17,8 @@
 
 _start:
 	// Setup the stack.
-	mov sp, #0x8000
+	ldr sp, =bootstacktop 
+	// mov sp, #0x8000
  
 	// Clear out bss.
 	ldr r4, =__bss_start
