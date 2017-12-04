@@ -19,6 +19,8 @@
 #define PGTABLEFLAG	0x1		// flag indicating a pde addresses a page table
 #define SMALLPGFLAG	0x2		// flag indicating a pte addresses a small page
 
+#define PDE_P       PGTABLEFLAG
+
 #define PTE_W		0x10
 #define PTE_U		0x20
 #define PTE_P		SMALLPGFLAG
