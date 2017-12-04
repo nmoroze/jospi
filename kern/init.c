@@ -23,6 +23,7 @@ void arm_init(uint32_t r0, uint32_t r1, uint32_t atags)
 	cprintf("6828 decimal is %o octal!\n", 6828);
  
 	mem_init();
+	cprintf("%d", *((uint32_t *) 0xdeadbeef));
 	panic("Nothing implemented! Panicking to monitor...");
 }
 

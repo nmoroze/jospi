@@ -80,9 +80,16 @@ halt:
 	b halt
 
 .data
+	.p2align 12
+	.globl irqstack
+irqstack:
+	.space 32768
+	.global irqstacktop
+irqstacktop:
+
 	.p2align	12 // PGSHIFT
 	.globl	bootstack
 bootstack:
-	.space	32768
+	.space	32768 // KSTKSIZE
 	.globl bootstacktop
 bootstacktop:
