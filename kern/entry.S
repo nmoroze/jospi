@@ -51,7 +51,7 @@ _start:
 	mcr p15, 0, r5, c2, c0, 2 // write r5 as TTBCR
 	// TTBR0 setup
 	mrc p15, 0, r5, c2, c0, 0 // read TTBR0 as r5
-	and r5, r5, #0x3fc0 // clear first 18 bits and last 6 bits (we need to clear first 20-n bit, and n=0)
+	and r5, r5, #0x3fc0 // clear first 18 bits and last 6 bits (we need to clear first 18-n bit, and n=0)
 	// for n=2 case: // and r5, r5, #0xfc0 // clear first 20 bits and last 6 bits
 
 
@@ -77,3 +77,11 @@ _start:
 halt:
 	wfe
 	b halt
+
+.data
+	.p2align	12 // PGSHIFT
+	.globl	bootstack
+bootstack:
+	.space	32768
+	.globl bootstacktop
+bootstacktop:
