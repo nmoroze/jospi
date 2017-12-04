@@ -177,6 +177,10 @@ mem_init(void)
 	boot_map_region(kern_pgdir, (uintptr_t) KSTACKTOP-KSTKSIZE, 
 		KSTKSIZE, PADDR(bootstack), PTE_W); 
 
+	// Map IRQ stack
+	boot_map_region(kern_pgdir, (uintptr_t) IRQSTACKBASE, 
+		IRQSTACKTOP - IRQSTACKBASE, PADDR(irqstack), PTE_W); 
+
 	//////////////////////////////////////////////////////////////////////
 	// Map all of physical memory at KERNBASE.
 	// Ie.  the VA range [KERNBASE, 2^32) should map to

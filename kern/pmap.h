@@ -7,7 +7,7 @@
 #include <inc/assert.h>
 struct Env;
 
-extern char bootstacktop[], bootstack[];
+extern char bootstacktop[], bootstack[], irqstacktop[], irqstack[];
 
 extern struct PageInfo *pages;
 extern size_t npages;
