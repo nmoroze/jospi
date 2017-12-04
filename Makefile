@@ -3,6 +3,7 @@ SOURCES += $(wildcard lib/*.c)
 
 OBJECTS := $(patsubst %.c, obj/%.o, $(SOURCES))
 OBJECTS += obj/entry.o
+OBJECTS += obj/trapentry.o
 
 ELF = obj/kernel.elf
 BIN = obj/kernel.bin
@@ -22,6 +23,10 @@ all: $(ELF) $(BIN)
 obj/entry.o: kern/entry.S
 	@mkdir -p obj/
 	$(CC) $(CFLAGS) -c kern/entry.S -o obj/entry.o
+
+obj/trapentry.o: kern/trapentry.S
+	@mkdir -p obj/
+	$(CC) $(CFLAGS) -c kern/trapentry.S -o obj/trapentry.o
 
 obj/kern/%.o: kern/%.c
 	@mkdir -p obj/kern/

@@ -2,6 +2,12 @@ ENTRY(_start)
  
 SECTIONS
 {
+    /* Put exception handlers at correct vector */
+    . = 0x0000;
+    .exceptiontext : {
+        KEEP(*(.text.exception))
+    }
+
     /* Starts at LOADER_ADDR. */
     . = 0x8000;
     __start = .;
