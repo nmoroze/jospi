@@ -4,6 +4,7 @@
 
 #include <kern/monitor.h>
 #include <kern/console.h>
+#include <kern/pmap.h>
  
 #if defined(__cplusplus)
 extern "C" /* Use C linkage for arm_init. */
@@ -21,6 +22,7 @@ void arm_init(uint32_t r0, uint32_t r1, uint32_t atags)
 
 	cprintf("6828 decimal is %o octal!\n", 6828);
  
+	mem_init();
 	panic("Nothing implemented! Panicking to monitor...");
 }
 

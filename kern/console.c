@@ -1,6 +1,7 @@
 /* See COPYRIGHT for copyright information. */
 
 #include <inc/types.h>
+#include <inc/memlayout.h>
 #include <kern/console.h>
 
 static void cons_intr(int (*proc)(void));
@@ -29,8 +30,9 @@ delay(int32_t count)
 enum
 {
     // The GPIO registers base address.
-    GPIO_BASE = 0x3F200000, // for raspi2 & 3, 0x20200000 for raspi1
- 
+    //GPIO_BASE = MMIOBASE + 0x200000, 
+    GPIO_BASE = MMIOBASE, 
+
     // The offsets for reach register.
  
     // Controls actuation of pull up/down to ALL GPIO pins.
@@ -40,7 +42,7 @@ enum
     GPPUDCLK0 = (GPIO_BASE + 0x98),
  
     // The base address for UART.
-    UART0_BASE = 0x3F201000, // for raspi2 & 3, 0x20201000 for raspi1
+    UART0_BASE = MMIOBASE + 0x1000, 
  
     // The offsets for reach register for the UART.
     UART0_DR     = (UART0_BASE + 0x00),
