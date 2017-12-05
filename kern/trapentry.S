@@ -22,22 +22,26 @@ ldr pc,=_all_traps // fiq
 
 hang: b hang
 
+// handler for all exceptions
 _all_traps:
-    mrs r0, cpsr 
-    bic r0, r0, #0x1F
+    mrs r0, cpsr        // read cpsr into r0
+    bic r0, r0, #0x1F   // prepare to set mode to supervisor
     orr r0, r0, #0x13
-    mov r1, lr
-    msr cpsr_c, r0
-    mov lr, r1
-    add lr, lr, #4
-    push {r0-r12}
+    mov r1, lr          // preserve lr across mode switch
+    msr cpsr_c, r0      // switch to supervisor mode
+    mov lr, r1          // restore lr
+    add lr, lr, #4      // adjust lr so we skip pc that called exception
+
+    // push registers onto stack to form trapframe
+    push {r0-r12}       
     push {sp}
     push {lr}
     push {pc}
-    push {pc}
-    mov r0, sp
-    ldr pc, =trap
-    // trap_dispatch shouldn't return
+    push {pc} // doing this twice to fill space in the struct lul
+
+    mov r0, sp    // set pointer to trapframe as argument to trap
+    ldr pc, =trap // call trap
+    // trap shouldn't return
     b hang
 
 // code adapted from https://www.heyrick.co.uk/armwiki/Processor_modes
