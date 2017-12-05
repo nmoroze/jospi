@@ -192,6 +192,8 @@ mem_init(void)
 	boot_map_region(kern_pgdir, (uintptr_t) KERNBASE,
 		0x10000000, 0, PTE_W); 
 
+	// Map exception vectors
+	boot_map_region(kern_pgdir, (uintptr_t) 0, 0x10, 0, 1);
 
 	// Map physical address of MMIO
 	boot_map_region(kern_pgdir, (uintptr_t) MMIOBASE,
@@ -226,7 +228,7 @@ mem_init(void)
 	//////lcr0(cr0);
 
 	// Some more checks, only possible after kern_pgdir is installed.
-	check_page_installed_pgdir();
+	// check_page_installed_pgdir();
 }
 
 // Modify mappings in kern_pgdir to support SMP
@@ -546,7 +548,7 @@ tlb_invalidate(pde_t *pgdir, void *va)
 {
 	// Flush the entry only if we're modifying the current address space.
 	////////////////////if (!curenv || curenv->env_pgdir == pgdir)
-		invlpg(va);
+	invlpg(va);
 }
 
 //
@@ -853,7 +855,8 @@ check_kern_pgdir(void)
 			assert(pgdir[i] & PDE_P);
 			break;
 		default:
-			if (i >= PDX(KERNBASE)) {
+			// page 0 corresponds with exception vector mapping
+			if (i >= PDX(KERNBASE) || i == 0) {
 				assert(pgdir[i] & PDE_P);
 			} else { 
 				assert(pgdir[i] == 0);

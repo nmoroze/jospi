@@ -16,9 +16,17 @@
 #define	RELOC(x) ((x) - KERNBASE)
 
 _start:
-	// Setup the stack.
-	ldr sp, =bootstacktop 
-	// mov sp, #0x8000
+	// Setup the regular and IRQ stack.
+
+    ;@ (PSR_IRQ_MODE|PSR_FIQ_DIS|PSR_IRQ_DIS)
+    // mov r4,#0xD7
+    // msr cpsr_c,r4
+    // ldr sp, =irqstacktop
+
+    // ;@ (PSR_SVC_MODE|PSR_FIQ_DIS|PSR_IRQ_DIS)
+    // mov r4,#0xD3
+    // msr cpsr_c,r4
+    ldr sp, =bootstacktop
  
 	// Clear out bss.
 	ldr r4, =__bss_start
