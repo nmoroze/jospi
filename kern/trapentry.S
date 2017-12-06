@@ -32,14 +32,6 @@ _all_traps:
     mov lr, r1          // restore lr
     add lr, lr, #4      // adjust lr so we skip pc that called exception
 
-    // push registers onto stack to form trapframe
-    push {r0-r12}       
-    push {sp}
-    push {lr}
-    push {pc}
-    push {pc} // doing this twice to fill space in the struct lul
-
-    mov r0, sp    // set pointer to trapframe as argument to trap
     ldr pc, =trap // call trap
     // trap shouldn't return
     b hang

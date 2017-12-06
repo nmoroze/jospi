@@ -161,7 +161,7 @@ trap_dispatch(struct Trapframe *tf)
 */
 
 void
-trap(struct Trapframe *tf)
+trap()
 {
 	// The environment may have set DF and some versions
 	// of GCC rely on DF being clear
@@ -211,7 +211,6 @@ trap(struct Trapframe *tf)
 
 	// Record that tf is the last real trapframe so
 	// print_trapframe can print some additional information.
-	last_tf = tf;
 
 	// Dispatch based on what type of trap occurred
 	// trap_dispatch(tf);
