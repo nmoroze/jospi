@@ -4,6 +4,8 @@
 #define PDX(la)		((((uintptr_t) (la)) >> PDXSHIFT) & 0xfff)
 #define PTX(la)		((((uintptr_t) (la)) >> PTXSHIFT) & 0xff)
 
+#define PGADDR(d, t, o)	((void*) ((d) << PDXSHIFT | (t) << PTXSHIFT | (o)))
+
 
 #define NPDENTRIES	4096		// page directory entries per page directory (2^(12-n), and n=0)
 #define NPTENTRIES	256		// page table entries per page table
