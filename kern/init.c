@@ -5,6 +5,7 @@
 #include <kern/monitor.h>
 #include <kern/console.h>
 #include <kern/pmap.h>
+#include <kern/env.h>
 #include <kern/picirq.h>
  
 #if defined(__cplusplus)
@@ -27,8 +28,7 @@ void arm_init(uint32_t r0, uint32_t r1, uint32_t atags)
 
 	pic_init();
 
-	cprintf("%d", *((uint32_t *) 0xdeadbeef));
-	panic("Nothing implemented! Panicking to monitor...");
+	ENV_CREATE(user_hello, ENV_TYPE_USER);
 }
 
 /*

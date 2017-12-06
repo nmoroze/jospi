@@ -1,0 +1,28 @@
+SOURCES := $(wildcard kern/*.c)
+OBJECTS := $(patsubst %.c, $(OBJDIR)/%.o, $(SOURCES))
+OBJECTS += $(OBJDIR)/kern/entry.o
+OBJECTS += $(OBJDIR)/kern/trapentry.o
+
+# Binary program images to embed within the kernel.
+KERN_BINFILES := obj/user/hello 
+
+$(OBJDIR)/kern/entry.o: kern/entry.S
+	@mkdir -p obj/
+	$(CC) $(CFLAGS) -c kern/entry.S -o $(OBJDIR)/kern/entry.o
+
+$(OBJDIR)/kern/trapentry.o: kern/trapentry.S
+	@mkdir -p $(OBJDIR) 
+	$(CC) $(CFLAGS) -c kern/trapentry.S -o $(OBJDIR)/kern/trapentry.o
+
+$(OBJDIR)/kern/%.o: kern/%.c
+	@mkdir -p $(OBJDIR)/kern/
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(ELF): $(OBJECTS) $(KERN_BINFILES) $(LIB_OBJFILES)
+	@mkdir -p $(OBJDIR) 
+	$(CC) -T kern/kernel.ld -o $(ELF) -ffreestanding -O2 -nostdlib $(OBJECTS) $(KERN_BINFILES) $(LIB_OBJFILES) -lgcc
+
+$(BIN): $(ELF)
+	@mkdir -p $(OBJDIR) 
+	$(OBJCOPY) $(ELF) -O binary $(BIN) 
+

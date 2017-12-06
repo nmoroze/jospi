@@ -1,0 +1,21 @@
+OBJDIRS += lib
+
+LIB_SRCFILES :=     lib/libmain.c \
+			        lib/printfmt.c \
+			        lib/readline.c \
+			        lib/string.c \
+					lib/exit.c
+
+LIB_OBJFILES := $(patsubst lib/%.c, $(OBJDIR)/lib/%.o, $(LIB_SRCFILES))
+LIB_OBJFILES := $(patsubst lib/%.S, $(OBJDIR)/lib/%.o, $(LIB_OBJFILES))
+
+$(OBJDIR)/lib/%.o: lib/%.c 
+	echo $(LIB_OBJFILES)
+	@echo + cc[USER] $<
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(OBJDIR)/lib/%.o: lib/%.S 
+	@echo + cc[USER] $<
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -c $< -o $@ 

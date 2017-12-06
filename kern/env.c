@@ -127,8 +127,7 @@ env_setup_vm(struct Env *e)
 	e->env_pgdir = page2kva(p); 
 	p->pp_ref++; 
   
-	// TODO: allocate kernel memory
-	//*pgdir_walk(e->env_pgdir, 0, 1) |= PTE_P | PTE_U | PTE_W; 
+	*pgdir_walk(e->env_pgdir, 0, 1) |= PTE_P | PTE_U | PTE_W; 
 	int i;
 	for (i=0; i<1024; i++) { 
 		e->env_pgdir[i] = kern_pgdir[i]; 
