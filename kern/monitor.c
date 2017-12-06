@@ -5,17 +5,18 @@
 #include <inc/string.h>
 #include <inc/memlayout.h>
 #include <inc/assert.h>
+#include <inc/trap.h>
 
 #include <kern/console.h>
 #include <kern/monitor.h>
+#include <kern/trap.h>
 
 
 struct Command {
 	const char *name;
 	const char *desc;
 	// return -1 to force monitor to exit
-	//int (*func)(int argc, char** argv, struct Trapframe* tf);
-	int (*func)(int argc, char** argv);
+	int (*func)(int argc, char** argv, struct Trapframe* tf);
 };
 
 static struct Command commands[] = {
@@ -25,9 +26,8 @@ static struct Command commands[] = {
 
 /***** Implementations of basic kernel monitor commands *****/
 
-// mon_help(int argc, char **argv, struct Trapframe *tf)
 int
-mon_help(int argc, char **argv)
+mon_help(int argc, char **argv, struct Trapframe *tf)
 {
 	int i;
 
@@ -36,9 +36,8 @@ mon_help(int argc, char **argv)
 	return 0;
 }
 
-//mon_kerninfo(int argc, char **argv, struct Trapframe *tf)
 int
-mon_kerninfo(int argc, char **argv)
+mon_kerninfo(int argc, char **argv, struct Trapframe *tf)
 {
 	extern char _start[], entry[], etext[], edata[], end[];
 
@@ -58,9 +57,8 @@ mon_kerninfo(int argc, char **argv)
 #define WHITESPACE "\t\r\n "
 #define MAXARGS 16
 
-//runcmd(char *buf, struct Trapframe *tf)
 static int
-runcmd(char *buf)
+runcmd(char *buf, struct Trapframe *tf)
 {
 	int argc;
 	char *argv[MAXARGS];
@@ -92,29 +90,27 @@ runcmd(char *buf)
 		return 0;
 	for (i = 0; i < ARRAY_SIZE(commands); i++) {
 		if (strcmp(argv[0], commands[i].name) == 0)
-			return commands[i].func(argc, argv);
-			// return commands[i].func(argc, argv, tf);
+			return commands[i].func(argc, argv, tf);
 	}
 	cprintf("Unknown command '%s'\n", argv[0]);
 	return 0;
 }
 
-//monitor(struct Trapframe *tf)
 void
-monitor()
+monitor(struct Trapframe *tf)
 {
 	char *buf;
 
 	cprintf("Welcome to the JOS kernel monitor!\n");
 	cprintf("Type 'help' for a list of commands.\n");
 
-	// if (tf != NULL)
-	// 	print_trapframe(tf);
+	if (tf != NULL)
+	 	print_trapframe(tf);
 
 	while (1) {
 		buf = readline("K> ");
 		if (buf != NULL)
-			if (runcmd(buf) < 0)
+			if (runcmd(buf, tf) < 0)
 				break;
 	}
 }

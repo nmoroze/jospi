@@ -6,10 +6,6 @@
 #include <inc/trap.h>
 #include <inc/mmu.h>
 
-/* The kernel's interrupt descriptor table */
-// extern struct Gatedesc idt[];
-// extern struct Pseudodesc idt_pd;
-
 void trap_init(void);
 void trap_init_percpu(void);
 void print_regs(uint32_t regs[12]);
