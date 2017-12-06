@@ -39,16 +39,25 @@
 #define IRQ_IDE         14
 #define IRQ_ERROR       19
 
+// Identifier for each exception type
+// Taken from vector addresses, but can be arbitrary
+#define EX_UNDEFINED   0x4
+#define EX_SWI  	   0x8
+#define EX_PREFETCH    0xc
+#define EX_DATA        0x10
+#define EX_IRQ         0x18
+#define EX_FIQ         0x1c
+
 #ifndef __ASSEMBLER__
 
 #include <inc/types.h>
 
 struct Trapframe {
+	// uint32_t tf_cpsr;
+	// uint32_t tf_lr;
 	uint32_t tf_pc;
-	uint32_t tf_cpsr;
-	uint32_t tf_lr;
-	uint32_t tf_sp;
-	uint32_t tf_regs[12];
+	uint32_t tf_exceptno;
+	uint32_t tf_regs[13];
 } __attribute__((packed));
 
 // struct UTrapframe {

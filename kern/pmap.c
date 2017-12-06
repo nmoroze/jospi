@@ -178,8 +178,8 @@ mem_init(void)
 		KSTKSIZE, PADDR(bootstack), PTE_W); 
 
 	// Map IRQ stack
-	boot_map_region(kern_pgdir, (uintptr_t) IRQSTACKBASE, 
-		IRQSTACKTOP - IRQSTACKBASE, PADDR(irqstack), PTE_W); 
+	boot_map_region(kern_pgdir, (uintptr_t) EXSTACKTOP-KSTKSIZE, 
+		KSTKSIZE, PADDR(exceptionstack), PTE_W); 
 
 	//////////////////////////////////////////////////////////////////////
 	// Map all of physical memory at KERNBASE.

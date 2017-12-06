@@ -22,39 +22,23 @@
  */
 static struct Trapframe *last_tf;
 
-
-static const char *trapname(int trapno)
-{
-	static const char * const excnames[] = {
-		"Divide error",
-		"Debug",
-		"Non-Maskable Interrupt",
-		"Breakpoint",
-		"Overflow",
-		"BOUND Range Exceeded",
-		"Invalid Opcode",
-		"Device Not Available",
-		"Double Fault",
-		"Coprocessor Segment Overrun",
-		"Invalid TSS",
-		"Segment Not Present",
-		"Stack Fault",
-		"General Protection",
-		"Page Fault",
-		"(unknown trap)",
-		"x87 FPU Floating-Point Error",
-		"Alignment Check",
-		"Machine-Check",
-		"SIMD Floating-Point Exception"
-	};
-
-	if (trapno < ARRAY_SIZE(excnames))
-		return excnames[trapno];
-	if (trapno == T_SYSCALL)
-		return "System call";
-	if (trapno >= IRQ_OFFSET && trapno < IRQ_OFFSET + 16)
-		return "Hardware Interrupt";
-	return "(unknown trap)";
+static const char *exceptionname(int exceptno) {
+    switch(exceptno) {
+        case EX_UNDEFINED:
+            return "Undefined instruction";
+        case EX_SWI:
+            return "Software interrupt";
+        case EX_PREFETCH:
+            return "Prefetch abort";
+        case EX_DATA:
+            return "Data access abort";
+        case EX_IRQ:
+            return "Interrupt Request (IRQ)";
+        case EX_FIQ:
+            return "High priority IRQ";
+        default:
+            panic("Unknown exception type!");
+    }
 }
 
 void
@@ -63,8 +47,7 @@ print_trapframe(struct Trapframe *tf)
 	// cprintf("TRAP frame at %p from CPU %d\n", tf, cpunum());
 	cprintf("TRAP frame at %p\n", tf);
 	print_regs(tf->tf_regs);
-	cprintf("   sp   0x%08x\n", tf->tf_sp);
-	//cprintf("  trap 0x%08x %s\n", tf->tf_trapno, trapname(tf->tf_trapno));
+	cprintf("  trap  0x%08x %s\n", tf->tf_exceptno, exceptionname(tf->tf_exceptno));
 	// If this trap was a page fault that just happened
 	// (so %cr2 is meaningful), print the faulting linear address.
 	// if (tf == last_tf && tf->tf_trapno == T_PGFLT)
@@ -81,8 +64,8 @@ print_trapframe(struct Trapframe *tf)
 	// 		tf->tf_err & 1 ? "protection" : "not-present");
 	// else
 	// 	cprintf("\n");
-	cprintf("   pc   0x%08x\n", tf->tf_pc);
-	cprintf("   lr   0x%08x\n", tf->tf_lr);
+	cprintf("    pc  0x%08x\n", tf->tf_pc);
+	// cprintf("   lr   0x%08x\n", tf->tf_lr);
 	// cprintf("  cpsr 0x%08x\n", tf->tf_cpsr);
 	// if ((tf->tf_cs & 3) != 0) {
 	// 	cprintf("  esp  0x%08x\n", tf->tf_esp);
@@ -94,7 +77,7 @@ void
 print_regs(uint32_t regs[12])
 {
     int i;
-    for (i = 0; i<12; i++) {
+    for (i = 0; i<13; i++) {
         // there's prob a way to do this with printf
         if (i < 10)
 	        cprintf("   r%d   0x%08x\n", i, regs[i]);
@@ -161,7 +144,7 @@ trap_dispatch(struct Trapframe *tf)
 */
 
 void
-trap()
+trap(struct Trapframe *tf)
 {
 	// The environment may have set DF and some versions
 	// of GCC rely on DF being clear
@@ -173,8 +156,7 @@ trap()
  //        asm volatile("hlt");
  //        
     
-    // print_trapframe(tf);
-    cprintf("it's a trap!\n");
+    print_trapframe(tf);
 
 	// Re-acqurie the big kernel lock if we were halted in
 	// sched_yield()
@@ -221,8 +203,7 @@ trap()
 	// if (curenv && curenv->env_status == ENV_RUNNING)
 	// 	env_run(curenv);
 	// else
-    // 	sched_yield();
-    return;
+    panic("Unhandled exception in kernel!");
 }
 
 /* 

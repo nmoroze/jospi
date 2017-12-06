@@ -36,8 +36,8 @@
  *    KSTACKTOP        |     CPU0's Kernel Stack      | RW/--  KSTKSIZE   |
  *                     | - - - - - - - - - - - - - - -|                   |
  *                     |      Invalid Memory (*)      | --/--  KSTKGAP    |
- *    IRQSTACKTOP -->  +------------------------------+                   |
- *                     |          IRQ Stack           | RW/--  KSTKSIZE   |
+ *    EXSTACKTOP --->  +------------------------------+                   |
+ *                     |       Exception Stacks       | RW/--  KSTKSIZE   |
  *                     | - - - - - - - - - - - - - - -|                 PTSIZE
  *                     |      Invalid Memory (*)      | --/--  KSTKGAP    |
  *                     +------------------------------+                   |
@@ -95,8 +95,9 @@
 #define KSTKGAP		(8*PGSIZE)   		// size of a kernel stack guard
 
 // IRQ stack.
-#define IRQSTACKTOP  (KSTACKTOP - (KSTKSIZE + KSTKGAP))
-#define IRQSTACKBASE (IRQSTACKTOP - KSTKSIZE)
+#define EXSTACKTOP  (KSTACKTOP - (KSTKSIZE + KSTKGAP))
+#define IRQSTACKTOP (EXSTACKTOP)
+#define ABTSTACKTOP (EXSTACKTOP - KSTKSIZE / 2) 
 
 // Memory-mapped IO.
 #define MMIOLIM		(KSTACKTOP - PTSIZE)
