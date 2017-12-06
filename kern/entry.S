@@ -18,14 +18,19 @@
 _start:
 	// Setup the regular and IRQ stack.
 
-    ;@ (PSR_IRQ_MODE|PSR_FIQ_DIS|PSR_IRQ_DIS)
-    // mov r4,#0xD7
-    // msr cpsr_c,r4
-    // ldr sp, =irqstacktop
+    // abort mode
+    mov r4,#0xD7
+    msr cpsr_c,r4
+    ldr sp, =abortstacktop
 
-    // ;@ (PSR_SVC_MODE|PSR_FIQ_DIS|PSR_IRQ_DIS)
-    // mov r4,#0xD3
-    // msr cpsr_c,r4
+    // irq mode
+    mov r4,#0xD2
+    msr cpsr_c,r4
+    ldr sp, =irqstacktop
+
+    // (PSR_SVC_MODE|PSR_FIQ_DIS|PSR_IRQ_DIS)
+    mov r4,#0xD3
+    msr cpsr_c,r4
     ldr sp, =bootstacktop
  
 	// Clear out bss.
@@ -89,10 +94,13 @@ halt:
 
 .data
 	.p2align 12
-	.globl irqstack
-irqstack:
-	.space 32768
-	.global irqstacktop
+	.globl exceptionstack
+exceptionstack:
+	.space 16384 // KSTKSIZE / 2
+	.global abortstacktop 
+abortstacktop:
+	.space 16384 // KSTKSIZE / 2
+	.global irqstacktop 
 irqstacktop:
 
 	.p2align	12 // PGSHIFT
