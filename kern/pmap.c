@@ -302,9 +302,12 @@ page_init(void)
 	int kernel_start = PGNUM(0x8000);
 	int kernel_end = PGNUM(PADDR(first_free_page_va)); 
 
+	// align address with PGSIZE * 4 so we can allocate env pgdirs
+	kernel_end = ROUNDUP(kernel_end, 4);
+
 	// TODO: try and free more memory (because I know we can)
 	size_t i;
-	for (i = kernel_end; i < 0x400; i++) {
+	for (i = kernel_end; i < 0x400; i+=4) {
 		pages[i].pp_ref = 0;
 		pages[i].pp_link = page_free_list;
 		page_free_list = &pages[i];
@@ -335,7 +338,7 @@ page_alloc(int alloc_flags)
 	page->pp_link = NULL; 
 
 	if (alloc_flags & ALLOC_ZERO) {
-		memset(page2kva(page), '\0', PGSIZE); 
+		memset(page2kva(page), '\0', PGSIZE * 4); 
 	}
 	return page;
 }

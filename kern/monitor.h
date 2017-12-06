@@ -1,6 +1,8 @@
 #ifndef JOS_KERN_MONITOR_H
 #define JOS_KERN_MONITOR_H
 
+#include <inc/trap.h>
+
 // Activate the kernel monitor,
 // optionally providing a trap frame indicating the current state
 // (NULL if none).

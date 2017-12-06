@@ -1,0 +1,10 @@
+OBJDIRS += user
+
+$(OBJDIR)/user/%.o: user/%.c 
+	@echo + cc[USER] $<
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(OBJDIR)/user/%: $(OBJDIR)/user/%.o $(OBJDIR)/lib/entry.o $(LIB_OBJFILES) user/user.ld
+	@echo + ld $@
+	$(CC) -T user/user.ld -ffreestanding -O2 -nostdlib $(LIB_OBJFILES) $(OBJDIR)/lib/entry.o $@.o -lgcc
