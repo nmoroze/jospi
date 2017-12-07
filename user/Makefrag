@@ -23,8 +23,8 @@ user/base16: user/base16.c
 
 user/user_programs.c: user/base16 $(USER_PROGRAMS)
 	rm -f $@
-	echo "const char *user_programs[][1024] = {" >> $@
+	echo "const char *user_programs[] = {" >> $@
 	for program in $(USER_PROGRAMS); do \
 		user/base16 < $$program >> $@; \
 	done
-	echo "{0}};" >> $@
+	echo "};" >> $@
