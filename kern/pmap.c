@@ -304,12 +304,11 @@ page_init(void)
 	int kernel_start = PGNUM(0x8000);
 	int kernel_end = PGNUM(PADDR(first_free_page_va)); 
 
-	// align address with PGSIZE * 4 so we can allocate env pgdirs
-	kernel_end = ROUNDUP(kernel_end, 4);
+	int io_physmem = ROUNDDOWN(PGNUM(IOPHYSMEM), 4);
 
-	// TODO: try and free more memory (because I know we can)
 	size_t i;
-	for (i = kernel_end; i < 0x400; i++) {
+	// randomly searched to get 0x13200
+	for (i = 0x13200; i >= kernel_end; i-=4) {
 		pages[i].pp_ref = 0;
 		pages[i].pp_link = page_free_list;
 		page_free_list = &pages[i];
@@ -328,6 +327,8 @@ page_init(void)
 // Returns NULL if out of free memory.
 //
 // Hint: use page2kva and memset
+
+static int facount = 1;
 struct PageInfo *
 page_alloc(int alloc_flags)
 {
@@ -335,12 +336,15 @@ page_alloc(int alloc_flags)
 	if (page_free_list == NULL)
 		return NULL; 
 
+	cprintf("page_allocs: 0x%x\n", facount);
+	facount++;
+
 	struct PageInfo *page = page_free_list;
 	page_free_list = page_free_list->pp_link; 
 	page->pp_link = NULL; 
 
 	if (alloc_flags & ALLOC_ZERO) {
-		memset(page2kva(page), '\0', PGSIZE); 
+		memset(page2kva(page), '\0', PGSIZE*4); 
 	}
 	return page;
 }
@@ -355,6 +359,8 @@ page_free(struct PageInfo *pp)
 	// Fill this function in
 	// Hint: You may want to panic if pp->pp_ref is nonzero or
 	// pp->pp_link is not NULL.
+	cprintf("page_free: %d\n", facount);
+	facount--;
 
 	if (pp->pp_ref != 0 || pp->pp_link != NULL) {
 		panic("page_free: page not free!");
@@ -748,6 +754,7 @@ check_page_alloc(void)
 	// check number of free pages
 	for (pp = page_free_list, nfree = 0; pp; pp = pp->pp_link)
 		++nfree;
+	cprintf("nfree: %d\n", nfree);
 
 	// should be able to allocate three pages
 	pp0 = pp1 = pp2 = 0;
@@ -788,7 +795,7 @@ check_page_alloc(void)
 	assert((pp = page_alloc(ALLOC_ZERO)));
 	assert(pp && pp0 == pp);
 	c = page2kva(pp);
-	for (i = 0; i < PGSIZE; i++)
+	for (i = 0; i < PGSIZE*4; i++)
 		assert(c[i] == 0);
 
 	// give free list back
@@ -802,6 +809,7 @@ check_page_alloc(void)
 	// number of free pages should be the same
 	for (pp = page_free_list; pp; pp = pp->pp_link)
 		--nfree;
+	cprintf("nfree: %d\n", nfree);
 	assert(nfree == 0);
 
 	cprintf("check_page_alloc() succeeded!\n");
