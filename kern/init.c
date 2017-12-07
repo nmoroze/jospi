@@ -26,9 +26,11 @@ void arm_init(uint32_t r0, uint32_t r1, uint32_t atags)
  
 	mem_init();
 
-	pic_init();
+	panic("Nothing more to do!");
 
-	ENV_CREATE(user_hello, ENV_TYPE_USER);
+	// pic_init();
+
+	// ENV_CREATE(user_hello, ENV_TYPE_USER);
 }
 
 /*

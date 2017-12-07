@@ -1,21 +1,40 @@
 OBJDIRS += lib
 
-LIB_SRCFILES :=     lib/libmain.c \
-			        lib/printfmt.c \
-			        lib/readline.c \
-			        lib/string.c \
-					lib/exit.c
+LIB_SRCFILES :=		lib/console.c \
+					lib/libmain.c \
+					lib/exit.c \
+					lib/panic.c \
+					lib/printf.c \
+					lib/printfmt.c \
+					lib/readline.c \
+					lib/string.c \
+					lib/syscall.c 
+					#lib/pgfault.c \
+					#lib/pfentry.S \
+					#lib/fork.c \
+					#lib/ipc.c \
+					#lib/args.c \
+					#lib/fd.c \
+					#lib/file.c \
+					#lib/fprintf.c \
+					#lib/pageref.c \
+					#lib/spawn.c \
+					#lib/pipe.c \
+					#lib/wait.c
 
 LIB_OBJFILES := $(patsubst lib/%.c, $(OBJDIR)/lib/%.o, $(LIB_SRCFILES))
 LIB_OBJFILES := $(patsubst lib/%.S, $(OBJDIR)/lib/%.o, $(LIB_OBJFILES))
 
 $(OBJDIR)/lib/%.o: lib/%.c 
-	echo $(LIB_OBJFILES)
 	@echo + cc[USER] $<
 	@mkdir -p $(@D)
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(V)$(CC) -nostdinc $(USER_CFLAGS) -c -o $@ $<
 
-$(OBJDIR)/lib/%.o: lib/%.S 
-	@echo + cc[USER] $<
+$(OBJDIR)/lib/%.o: lib/%.S
+	@echo + as[USER] $<
 	@mkdir -p $(@D)
-	$(CC) $(CFLAGS) -c $< -o $@ 
+	$(V)$(CC) -nostdinc $(USER_CFLAGS) -c -o $@ $<
+
+$(OBJDIR)/lib/libjos.a: $(LIB_OBJFILES)
+	@echo + ar $@
+	$(V)$(AR) r $@ $(LIB_OBJFILES)

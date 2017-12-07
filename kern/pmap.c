@@ -307,7 +307,7 @@ page_init(void)
 
 	// TODO: try and free more memory (because I know we can)
 	size_t i;
-	for (i = kernel_end; i < 0x400; i+=4) {
+	for (i = kernel_end; i < 0x400; i++) {
 		pages[i].pp_ref = 0;
 		pages[i].pp_link = page_free_list;
 		page_free_list = &pages[i];
@@ -338,7 +338,7 @@ page_alloc(int alloc_flags)
 	page->pp_link = NULL; 
 
 	if (alloc_flags & ALLOC_ZERO) {
-		memset(page2kva(page), '\0', PGSIZE * 4); 
+		memset(page2kva(page), '\0', PGSIZE); 
 	}
 	return page;
 }
