@@ -453,32 +453,32 @@ env_destroy(struct Env *e)
 void
 env_pop_tf(struct Trapframe *tf)
 {
+	uint32_t cpsr = lcpsr();
+	cpsr &= ~0x1f;
     switch (tf->tf_exceptno) {
 	case EX_SWI:
-	    // TODO switch to SWI mode
+	    cpsr |= 0x13;
 	    break;
 	case EX_PREFETCH:
-	    // TODO switch to PREFETCH mode
-	    break;
 	case EX_DATA:
-	    // TODO switch to DATA mode
+	    cpsr |= 0x17;
 	    break;
 	case EX_IRQ:
-	    // TODO switch to IRQ mode
+	    cspr |= 0x12;
 	    break;
 	default:
 	    panic("exceptno not handled");
     }
-    // TODO restore 13 general registers, restore program counter from tf->pc, cpsr from spsr register
 
-	//////asm volatile(
-	//////	"\tmovl %0,%%esp\n"
-	//////	"\tpopal\n"
-	//////	"\tpopl %%es\n"
-	//////	"\tpopl %%ds\n"
-	//////	"\taddl $0x8,%%esp\n" /* skip tf_trapno and tf_errcode */
-	//////	"\tiret\n"
-	//////	: : "g" (tf) : "memory");
+    lcpsr(cpsr);
+	asm volatile("msr cpsr, r0");
+
+	asm volatile("pop {lr}");
+	asm volatile("pop r0"); // to get exception type off stack
+	asm volatile("pop {r0-r12}");
+	asm volatile("mrs r0, spsr");
+	asm volatile("msr cpsr, r0");
+	asm volatile("mov pc,=hang" : : "r" (tf->pc));
 	panic("iret failed");  /* mostly to placate the compiler */
 }
 
