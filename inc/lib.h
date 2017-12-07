@@ -15,7 +15,7 @@
 #include <inc/assert.h>
 #include <inc/env.h>
 #include <inc/memlayout.h>
-// #include <inc/syscall.h>
+#include <inc/syscall.h>
 #include <inc/trap.h>
 // #include <inc/fs.h>
 // #include <inc/fd.h>

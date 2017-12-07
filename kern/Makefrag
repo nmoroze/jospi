@@ -1,28 +1,67 @@
-SOURCES := $(wildcard kern/*.c)
-OBJECTS := $(patsubst %.c, $(OBJDIR)/%.o, $(SOURCES))
-OBJECTS += $(OBJDIR)/kern/entry.o
-OBJECTS += $(OBJDIR)/kern/trapentry.o
+OBJDIRS += kern
 
-# Binary program images to embed within the kernel.
-KERN_BINFILES := obj/user/hello 
+KERN_LDFLAGS := $(LDFLAGS) -T kern/kernel.ld -nostdlib
 
-$(OBJDIR)/kern/entry.o: kern/entry.S
-	@mkdir -p obj/
-	$(CC) $(CFLAGS) -c kern/entry.S -o $(OBJDIR)/kern/entry.o
+# We also snatch the use of a couple handy source files
+# from the lib directory, to avoid gratuitous code duplication.
+KERN_SRCFILES :=	kern/entry.S \
+					kern/entrypgdir.c \
+					kern/init.c \
+					kern/console.c \
+					kern/monitor.c \
+					kern/pmap.c \
+					kern/env.c \
+					kern/kclock.c \
+					kern/picirq.c \
+					kern/printf.c \
+					kern/trap.c \
+					kern/trapentry.S \
+					kern/sched.c \
+					kern/syscall.c \
+					kern/kdebug.c \
+					lib/printfmt.c \
+					lib/readline.c \
+					lib/string.c
 
-$(OBJDIR)/kern/trapentry.o: kern/trapentry.S
+# Only build files if they exist.
+KERN_SRCFILES := $(wildcard $(KERN_SRCFILES))
+
+KERN_OBJFILES := $(patsubst %.c, $(OBJDIR)/%.o, $(KERN_SRCFILES))
+KERN_OBJFILES := $(patsubst %.S, $(OBJDIR)/%.o, $(KERN_OBJFILES))
+KERN_OBJFILES := $(patsubst $(OBJDIR)/lib/%, $(OBJDIR)/kern/%, $(KERN_OBJFILES))
+
+KERN_BINFILES := $(patsubst %, $(OBJDIR)/%, $(KERN_BINFILES))
+
+# Kernel output files
+KERNELF = $(OBJDIR)/kern/kernel.elf
+KERNBIN = $(OBJDIR)/kern/kernel.bin
+
+# How to build kernel object files
+$(OBJDIR)/kern/%.o: kern/%.c 
+	@echo + cc $<
+	@mkdir -p $(@D)
+	$(V)$(CC) -nostdinc $(KERN_CFLAGS) -c -o $@ $<
+
+$(OBJDIR)/kern/%.o: kern/%.S 
+	@echo + as $<
+	@mkdir -p $(@D)
+	$(V)$(CC) -nostdinc $(KERN_CFLAGS) -c -o $@ $<
+
+$(OBJDIR)/kern/%.o: lib/%.c 
+	@echo + cc $<
+	@mkdir -p $(@D)
+	$(V)$(CC) -nostdinc $(KERN_CFLAGS) -c -o $@ $<
+
+# How to build the kernel itself
+$(KERNELF): $(KERN_OBJFILES) user/user_programs.c kern/kernel.ld 
+	@echo + ld $@
+	# $(V)$(LD) -o $@ $(KERN_LDFLAGS) $(KERN_OBJFILES) $(GCC_LIB) $(KERN_BINFILES)
+	$(V)$(CC) -o $@ $(KERN_LDFLAGS) $(KERN_OBJFILES) $(GCC_LIB)
+	$(V)$(OBJDUMP) -S $@ > $@.asm
+	$(V)$(NM) -n $@ > $@.sym
+
+$(KERNBIN): $(KERNELF)
 	@mkdir -p $(OBJDIR) 
-	$(CC) $(CFLAGS) -c kern/trapentry.S -o $(OBJDIR)/kern/trapentry.o
+	$(OBJCOPY) $(KERNELF) -O binary $(KERNBIN) 
 
-$(OBJDIR)/kern/%.o: kern/%.c
-	@mkdir -p $(OBJDIR)/kern/
-	$(CC) $(CFLAGS) -c $< -o $@
-
-$(ELF): $(OBJECTS) $(KERN_BINFILES) $(LIB_OBJFILES)
-	@mkdir -p $(OBJDIR) 
-	$(CC) -T kern/kernel.ld -o $(ELF) -ffreestanding -O2 -nostdlib $(OBJECTS) $(KERN_BINFILES) $(LIB_OBJFILES) -lgcc
-
-$(BIN): $(ELF)
-	@mkdir -p $(OBJDIR) 
-	$(OBJCOPY) $(ELF) -O binary $(BIN) 
-
+all: $(KERNELF) 
