@@ -2,7 +2,7 @@
 
 // link these at the exception addresses
 .section ".text.exception"
-ldr pc,=hang       // reset handler
+b _start       // reset handler
 ldr pc,=hang       // undefined handler
 ldr pc,=_swi_handler // swi handler
 ldr pc,=_prefetch_handler // prefetch abort handler
