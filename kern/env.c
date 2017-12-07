@@ -454,7 +454,7 @@ env_destroy(struct Env *e)
 void
 env_pop_tf(struct Trapframe *tf)
 {
-	uint32_t cpsr = lcpsr();
+	uint32_t cpsr = rcpsr();
 	cpsr &= ~0x1f;
     switch (tf->tf_exceptno) {
 	case EX_SWI:
@@ -465,7 +465,7 @@ env_pop_tf(struct Trapframe *tf)
 	    cpsr |= 0x17;
 	    break;
 	case EX_IRQ:
-	    cspr |= 0x12;
+	    cpsr |= 0x12;
 	    break;
 	default:
 	    panic("exceptno not handled");
@@ -475,11 +475,11 @@ env_pop_tf(struct Trapframe *tf)
 	asm volatile("msr cpsr, r0");
 
 	asm volatile("pop {lr}");
-	asm volatile("pop r0"); // to get exception type off stack
+	asm volatile("pop {r0}"); // to get exception type off stack
 	asm volatile("pop {r0-r12}");
 	asm volatile("mrs r0, spsr");
 	asm volatile("msr cpsr, r0");
-	asm volatile("mov pc,=hang" : : "r" (tf->pc));
+	asm volatile("mov pc,%0" : : "r" (tf->tf_pc));
 	panic("iret failed");  /* mostly to placate the compiler */
 }
 
