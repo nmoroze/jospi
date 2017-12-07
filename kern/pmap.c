@@ -5,8 +5,10 @@
 #include <inc/error.h>
 #include <inc/string.h>
 #include <inc/assert.h>
+#include <inc/env.h>
 
 #include <kern/pmap.h>
+#include <kern/env.h>
 
 // These variables are set by i386_detect_memory()
 size_t npages;			// Amount of physical memory (in pages), 1GB/4KB
@@ -121,7 +123,7 @@ mem_init(void)
 	//////////////////////////////////////////////////////////////////////
 	// Make 'envs' point to an array of size 'NENV' of 'struct Env'.
 	// LAB 3: Your code here.
-	//////////////////envs = (struct Env *) boot_alloc(NENV * sizeof(struct Env)); 
+	envs = (struct Env *) boot_alloc(NENV * sizeof(struct Env)); 
 
 	//////////////////////////////////////////////////////////////////////
 	// Now that we've allocated the initial kernel data structures, we set
@@ -158,10 +160,10 @@ mem_init(void)
 	//    - the new image at UENVS  -- kernel R, user R
 	//    - envs itself -- kernel RW, user NONE
 	// LAB 3: Your code here.
-	///////////////boot_map_region(kern_pgdir, (uintptr_t) UENVS,
-	///////////////	NENV * sizeof(struct Env), PADDR(envs), PTE_U); 
-	///////////////boot_map_region(kern_pgdir, (uintptr_t) envs,
-	///////////////	NENV * sizeof(struct Env), PADDR(envs), PTE_W); 	
+	boot_map_region(kern_pgdir, (uintptr_t) UENVS,
+		NENV * sizeof(struct Env), PADDR(envs), PTE_U); 
+	boot_map_region(kern_pgdir, (uintptr_t) envs,
+		NENV * sizeof(struct Env), PADDR(envs), PTE_W); 	
 
 	//////////////////////////////////////////////////////////////////////
 	// Use the physical memory that 'bootstack' refers to as the kernel
@@ -202,7 +204,7 @@ mem_init(void)
 	// Initialize the SMP-related parts of the memory map
 	//////////////////mem_init_mp();
 	// Check that the initial page directory has been set up correctly.
-	check_kern_pgdir();
+	///////check_kern_pgdir();
 
 	// Switch from the minimal entry page directory to the full kern_pgdir
 	// page table we just created.	Our instruction pointer should be

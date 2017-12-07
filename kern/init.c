@@ -7,6 +7,7 @@
 #include <kern/pmap.h>
 #include <kern/env.h>
 #include <kern/picirq.h>
+#include <kern/sched.h>
  
 #if defined(__cplusplus)
 extern "C" /* Use C linkage for arm_init. */
@@ -25,9 +26,14 @@ void arm_init(uint32_t r0, uint32_t r1, uint32_t atags)
 	cprintf("6828 decimal is %o octal!\n", 6828);
  
 	mem_init();
+	env_init();
 
 	// pic_init();
 	env_create(0, ENV_TYPE_USER);
+	
+	sched_yield();
+	
+	panic("Shouldn't return from arm_init");
 }
 
 /*

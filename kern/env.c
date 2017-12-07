@@ -13,14 +13,14 @@
 #include <kern/monitor.h>
 #include <kern/sched.h>
 
-struct Env *envs = NULL;		// All environments
-struct Env *curenv = NULL;		// Current env
-static struct Env *env_free_list;	// Free environment list
-					// (linked by Env->env_link)
+struct Env *envs = NULL;		  // All environments
+struct Env *curenv = NULL;		  // Current env
+static struct Env *env_free_list; // Free environment list
+								  // (linked by Env->env_link)
 
-extern const char *user_programs[][1024];
+extern const char *user_programs[];
 
-#define ENVGENSHIFT	12		// >= LOGNENV
+#define ENVGENSHIFT 12 // >= LOGNENV
 
 //
 // Converts an envid to an env pointer.
@@ -32,13 +32,14 @@ extern const char *user_programs[][1024];
 //   On success, sets *env_store to the environment.
 //   On error, sets *env_store to NULL.
 //
-int
+int 
 envid2env(envid_t envid, struct Env **env_store, bool checkperm)
 {
 	struct Env *e;
 
 	// If envid is zero, return the current environment.
-	if (envid == 0) {
+	if (envid == 0)
+	{
 		*env_store = curenv;
 		return 0;
 	}
@@ -49,7 +50,8 @@ envid2env(envid_t envid, struct Env **env_store, bool checkperm)
 	// (i.e., does not refer to a _previous_ environment
 	// that used the same slot in the envs[] array).
 	e = &envs[ENVX(envid)];
-	if (e->env_status == ENV_FREE || e->env_id != envid) {
+	if (e->env_status == ENV_FREE || e->env_id != envid)
+	{
 		*env_store = 0;
 		return -E_BAD_ENV;
 	}
@@ -59,7 +61,8 @@ envid2env(envid_t envid, struct Env **env_store, bool checkperm)
 	// If checkperm is set, the specified environment
 	// must be either the current environment
 	// or an immediate child of the current environment.
-	if (checkperm && e != curenv && e->env_parent_id != curenv->env_id) {
+	if (checkperm && e != curenv && e->env_parent_id != curenv->env_id)
+	{
 		*env_store = 0;
 		return -E_BAD_ENV;
 	}
@@ -74,20 +77,20 @@ envid2env(envid_t envid, struct Env **env_store, bool checkperm)
 // they are in the envs array (i.e., so that the first call to
 // env_alloc() returns envs[0]).
 //
-void
+void 
 env_init(void)
 {
 	// Set up envs array
 	// LAB 3: Your code here.
 	int i;
-	for (i=NENV - 1; i>=0; i--) {
-		envs[i].env_id = 0; 
-		envs[i].env_status = ENV_FREE; 
-		envs[i].env_type = ENV_TYPE_USER; 
+	for (i = NENV - 1; i >= 0; i--)
+	{
+		envs[i].env_id = 0;
+		envs[i].env_status = ENV_FREE;
+		envs[i].env_type = ENV_TYPE_USER;
 		envs[i].env_link = env_free_list;
-		env_free_list = &envs[i]; 
+		env_free_list = &envs[i];
 	}
-
 }
 
 //
@@ -126,13 +129,14 @@ env_setup_vm(struct Env *e)
 	//    - The functions in kern/pmap.h are handy.
 
 	// LAB 3: Your code here.
-	e->env_pgdir = page2kva(p); 
-	p->pp_ref++; 
-  
-	*pgdir_walk(e->env_pgdir, 0, 1) |= PTE_P | PTE_U | PTE_W; 
+	e->env_pgdir = page2kva(p);
+	p->pp_ref++;
+
+	*pgdir_walk(e->env_pgdir, 0, 1) |= PTE_P | PTE_U | PTE_W;
 	int i;
-	for (i=0; i<1024; i++) { 
-		e->env_pgdir[i] = kern_pgdir[i]; 
+	for (i = 0; i < 1024; i++)
+	{
+		e->env_pgdir[i] = kern_pgdir[i];
 	}
 
 	// UVPT maps the env's own page table read-only.
@@ -150,7 +154,7 @@ env_setup_vm(struct Env *e)
 //	-E_NO_FREE_ENV if all NENV environments are allocated
 //	-E_NO_MEM on memory exhaustion
 //
-int
+int 
 env_alloc(struct Env **newenv_store, envid_t parent_id)
 {
 	int32_t generation;
@@ -166,7 +170,7 @@ env_alloc(struct Env **newenv_store, envid_t parent_id)
 
 	// Generate an env_id for this environment.
 	generation = (e->env_id + (1 << ENVGENSHIFT)) & ~(NENV - 1);
-	if (generation <= 0)	// Don't create a negative env_id.
+	if (generation <= 0) // Don't create a negative env_id.
 		generation = 1 << ENVGENSHIFT;
 	e->env_id = generation | (e - envs);
 
@@ -216,16 +220,17 @@ region_alloc(struct Env *e, void *va, size_t len)
 	//   You should round va down, and round (va + len) up.
 	//   (Watch out for corner-cases!)
 
-	uintptr_t start = ROUNDDOWN((uintptr_t) va, PGSIZE); 
-	uintptr_t end = ROUNDUP((uintptr_t) va + len, PGSIZE); 
+	uintptr_t start = ROUNDDOWN((uintptr_t)va, PGSIZE);
+	uintptr_t end = ROUNDUP((uintptr_t)va + len, PGSIZE);
 
 	size_t i;
-	for (i = start; i < end; i+=PGSIZE) {
+	for (i = start; i < end; i += PGSIZE)
+	{
 		struct PageInfo *pp = NULL;
 		if (!(pp = page_alloc(0)))
-			panic("region_alloc: couldn't allocate physical page"); 
+			panic("region_alloc: couldn't allocate physical page");
 		if (page_insert(e->env_pgdir, pp, (void *)i, PTE_U | PTE_W) < 0)
-			panic("region_alloc: couldn't allocate page table"); 
+			panic("region_alloc: couldn't allocate page table");
 	}
 }
 
@@ -284,59 +289,70 @@ load_icode(struct Env *e, const char *binary)
 
 	// LAB 3: Your code here.
 
+	struct Elf *elf = (struct Elf *)binary;
+	cprintf("elf: %08x\n", elf);
+	if (elf->e_magic != ELF_MAGIC)
+		panic("load_icode: invalid ELF");
 
-	struct Elf *elf = (struct Elf *) binary; 
-	//if (elf->e_magic != ELF_MAGIC)
-	//	panic("load_icode: invalid ELF"); 
+	struct Proghdr *ph, *eph;
+	ph = (struct Proghdr *)((uint8_t *)elf + elf->e_phoff);
+	cprintf("ph: %08x\n", ph);
+	eph = ph + elf->e_phnum;
 
-	struct Proghdr *ph, *eph; 
-	ph = (struct Proghdr *) ((uint8_t *) elf + elf->e_phoff); 
-	eph = ph + elf->e_phnum; 
-
-	for (; ph < eph; ph++) {
+	for (; ph < eph; ph++)
+	{
 		if (ph->p_type != ELF_PROG_LOAD)
 			continue; // skip other types
 
-		region_alloc(e, (void *) ph->p_va, ph->p_memsz); 
-		uintptr_t i; 
-uint32_t ttbr0;
-		for (i = 0; i < ph->p_filesz; i++) {
-			uint8_t loadtheicodemom = *((uint8_t *) binary + ph->p_offset + i);  
+		region_alloc(e, (void *)ph->p_va, ph->p_memsz);
+		uintptr_t i;
+		uint32_t ttbr0;
+		for (i = 0; i < ph->p_filesz; i++)
+		{
+			cprintf("file %d\n", i);
+			uint8_t loadtheicodemom = *((uint8_t *)binary + ph->p_offset + i);
+			cprintf("load the icode mom\n");
 
-	    ttbr0 = rttbr0();
-	    ttbr0 &= 0x3fff; // clear first 18 bits
-	    ttbr0 |= (PADDR(e->env_pgdir) & ~0x3fff);
-	    lttbr0(ttbr0);
+			ttbr0 = rttbr0();
+			cprintf("rttbr0 mom\n");
+			ttbr0 &= 0x3fff; // clear first 18 bits
+			ttbr0 |= (PADDR(e->env_pgdir) & ~0x3fff);
+			lttbr0(ttbr0);
+			cprintf("lttbr0 mom\n");
 
-			*((uint8_t *) (ph->p_va + i)) = loadtheicodemom;  
+			*((uint8_t *)(ph->p_va + i)) = loadtheicodemom;
 
-	    ttbr0 = rttbr0();
-	    ttbr0 &= 0x3fff; // clear first 18 bits
-	    ttbr0 |= (PADDR(kern_pgdir) & ~0x3fff);
-	    lttbr0(ttbr0);
+			cprintf("momm mom\n");
+			ttbr0 = rttbr0();
+			cprintf("rttbr0 mom\n");
+			ttbr0 &= 0x3fff; // clear first 18 bits
+			ttbr0 |= (PADDR(kern_pgdir) & ~0x3fff);
+			lttbr0(ttbr0);
+			cprintf("lttbr0 mom\n");
 		}
-		for (i = ph->p_filesz; i < ph->p_memsz; i++) {
-	    ttbr0 = rttbr0();
-	    ttbr0 &= 0x3fff; // clear first 18 bits
-	    ttbr0 |= (PADDR(e->env_pgdir) & ~0x3fff);
-	    lttbr0(ttbr0);
-			*((uint8_t *) (ph->p_va + i)) = 0; 
-	    ttbr0 = rttbr0();
-	    ttbr0 &= 0x3fff; // clear first 18 bits
-	    ttbr0 |= (PADDR(kern_pgdir) & ~0x3fff);
-	    lttbr0(ttbr0);
+		for (i = ph->p_filesz; i < ph->p_memsz; i++)
+		{
+			ttbr0 = rttbr0();
+			ttbr0 &= 0x3fff; // clear first 18 bits
+			ttbr0 |= (PADDR(e->env_pgdir) & ~0x3fff);
+			lttbr0(ttbr0);
+			*((uint8_t *)(ph->p_va + i)) = 0;
+			ttbr0 = rttbr0();
+			ttbr0 &= 0x3fff; // clear first 18 bits
+			ttbr0 |= (PADDR(kern_pgdir) & ~0x3fff);
+			lttbr0(ttbr0);
 		}
-	    invlpg(NULL);
+		invlpg(NULL);
 	}
 
 	// set eip to ELF entry point
-	e->env_tf.tf_pc = elf->e_entry; 
+	e->env_tf.tf_pc = elf->e_entry;
 
 	// Now map one page for the program's initial stack
 	// at virtual address USTACKTOP - PGSIZE.
 
 	// LAB 3: Your code here.
-	region_alloc(e, (void *) USTACKTOP - PGSIZE, PGSIZE); 
+	region_alloc(e, (void *)USTACKTOP - PGSIZE, PGSIZE);
 }
 
 //
@@ -346,26 +362,26 @@ uint32_t ttbr0;
 // before running the first user-mode environment.
 // The new env's parent ID is set to 0.
 //
-void
+void 
 env_create(int index, enum EnvType type)
 {
-	struct Env *env = NULL; 
+	struct Env *env = NULL;
 
-	int err; 
-	if ((err = env_alloc(&env, 0)) < 0) 
-		panic("env_create: %e", err); 
+	int err;
+	if ((err = env_alloc(&env, 0)) < 0)
+		panic("env_create: %e", err);
 
 	// If this is the file server (type == ENV_TYPE_FS) give it I/O privileges.
 
-	env->env_type = type; 
+	env->env_type = type;
 
-	load_icode(env, user_programs[0][index]); 
+	load_icode(env, user_programs[index]);
 }
 
 //
 // Frees env e and all memory it uses.
 //
-void
+void 
 env_free(struct Env *e)
 {
 	pte_t *pt;
@@ -375,12 +391,13 @@ env_free(struct Env *e)
 	// If freeing the current environment, switch to kern_pgdir
 	// before freeing the page directory, just in case the page
 	// gets reused.
-	if (e == curenv) {
-	    uint32_t ttbr0 = rttbr0();
-	    ttbr0 &= 0x3fff; // clear first 18 bits
-	    ttbr0 |= (PADDR(kern_pgdir) & ~0x3fff);
-	    lttbr0(ttbr0);
-	    invlpg(NULL);
+	if (e == curenv)
+	{
+		uint32_t ttbr0 = rttbr0();
+		ttbr0 &= 0x3fff; // clear first 18 bits
+		ttbr0 |= (PADDR(kern_pgdir) & ~0x3fff);
+		lttbr0(ttbr0);
+		invlpg(NULL);
 	}
 
 	// Note the environment's demise.
@@ -388,7 +405,8 @@ env_free(struct Env *e)
 
 	// Flush all mapped pages in the user portion of the address space
 	static_assert(UTOP % PTSIZE == 0);
-	for (pdeno = 0; pdeno < PDX(UTOP); pdeno++) {
+	for (pdeno = 0; pdeno < PDX(UTOP); pdeno++)
+	{
 
 		// only look at mapped page tables
 		if (!(e->env_pgdir[pdeno] & PTE_P))
@@ -396,10 +414,11 @@ env_free(struct Env *e)
 
 		// find the pa and va of the page table
 		pa = PTE_ADDR(e->env_pgdir[pdeno]);
-		pt = (pte_t*) KADDR(pa);
+		pt = (pte_t *)KADDR(pa);
 
 		// unmap all PTEs in this page table
-		for (pteno = 0; pteno <= PTX(~0); pteno++) {
+		for (pteno = 0; pteno <= PTX(~0); pteno++)
+		{
 			if (pt[pteno] & PTE_P)
 				page_remove(e->env_pgdir, PGADDR(pdeno, pteno, 0));
 		}
@@ -425,25 +444,26 @@ env_free(struct Env *e)
 // If e was the current env, then runs a new environment (and does not return
 // to the caller).
 //
-void
+void 
 env_destroy(struct Env *e)
 {
 	// If e is currently running on other CPUs, we change its state to
 	// ENV_DYING. A zombie environment will be freed the next time
 	// it traps to the kernel.
-	if (e->env_status == ENV_RUNNING && curenv != e) {
+	if (e->env_status == ENV_RUNNING && curenv != e)
+	{
 		e->env_status = ENV_DYING;
 		return;
 	}
 
 	env_free(e);
 
-	if (curenv == e) {
+	if (curenv == e)
+	{
 		curenv = NULL;
 		sched_yield();
 	}
 }
-
 
 //
 // Restores the register values in the Trapframe with the 'iret' instruction.
@@ -451,27 +471,28 @@ env_destroy(struct Env *e)
 //
 // This function does not return.
 //
-void
+void 
 env_pop_tf(struct Trapframe *tf)
 {
 	uint32_t cpsr = rcpsr();
 	cpsr &= ~0x1f;
-    switch (tf->tf_exceptno) {
+	switch (tf->tf_exceptno)
+	{
 	case EX_SWI:
-	    cpsr |= 0x13;
-	    break;
+		cpsr |= 0x13;
+		break;
 	case EX_PREFETCH:
 	case EX_DATA:
-	    cpsr |= 0x17;
-	    break;
+		cpsr |= 0x17;
+		break;
 	case EX_IRQ:
-	    cpsr |= 0x12;
-	    break;
+		cpsr |= 0x12;
+		break;
 	default:
-	    panic("exceptno not handled");
-    }
+		panic("exceptno not handled");
+	}
 
-    lcpsr(cpsr);
+	lcpsr(cpsr);
 	asm volatile("msr cpsr, r0");
 
 	asm volatile("pop {lr}");
@@ -479,8 +500,10 @@ env_pop_tf(struct Trapframe *tf)
 	asm volatile("pop {r0-r12}");
 	asm volatile("mrs r0, spsr");
 	asm volatile("msr cpsr, r0");
-	asm volatile("mov pc,%0" : : "r" (tf->tf_pc));
-	panic("iret failed");  /* mostly to placate the compiler */
+	asm volatile("mov pc,%0"
+				 :
+				 : "r"(tf->tf_pc));
+	panic("iret failed"); /* mostly to placate the compiler */
 }
 
 //
@@ -489,7 +512,7 @@ env_pop_tf(struct Trapframe *tf)
 //
 // This function does not return.
 //
-void
+void 
 env_run(struct Env *e)
 {
 	// Step 1: If this is a context switch (a new environment is running):
@@ -510,19 +533,19 @@ env_run(struct Env *e)
 	//	e->env_tf to sensible values.
 
 	// LAB 3: Your code here.
-	if (curenv != NULL) {
-		if (curenv->env_status == ENV_RUNNING) 
-			curenv->env_status = ENV_RUNNABLE; 
+	if (curenv != NULL)
+	{
+		if (curenv->env_status == ENV_RUNNING)
+			curenv->env_status = ENV_RUNNABLE;
 	}
 
-	curenv = e; 
-	curenv->env_status = ENV_RUNNING; 
-	curenv->env_runs++; 
-	    uint32_t ttbr0 = rttbr0();
-	    ttbr0 &= 0x3fff; // clear first 18 bits
-	    ttbr0 |= (PADDR(curenv->env_pgdir) & ~0x3fff);
-	    lttbr0(ttbr0);
+	curenv = e;
+	curenv->env_status = ENV_RUNNING;
+	curenv->env_runs++;
+	uint32_t ttbr0 = rttbr0();
+	ttbr0 &= 0x3fff; // clear first 18 bits
+	ttbr0 |= (PADDR(curenv->env_pgdir) & ~0x3fff);
+	lttbr0(ttbr0);
 
-	env_pop_tf(&(curenv->env_tf)); 
+	env_pop_tf(&(curenv->env_tf));
 }
-
