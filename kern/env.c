@@ -18,6 +18,8 @@ struct Env *curenv = NULL;		// Current env
 static struct Env *env_free_list;	// Free environment list
 					// (linked by Env->env_link)
 
+extern const char *user_programs[][1024];
+
 #define ENVGENSHIFT	12		// >= LOGNENV
 
 //
@@ -250,7 +252,7 @@ region_alloc(struct Env *e, void *va, size_t len)
 //  - How might load_icode fail?  What might be wrong with the given input?
 //
 static void
-load_icode(struct Env *e, uint8_t *binary)
+load_icode(struct Env *e, const char *binary)
 {
 	// Hints:
 	//  Load each program segment into virtual memory
@@ -345,7 +347,7 @@ uint32_t ttbr0;
 // The new env's parent ID is set to 0.
 //
 void
-env_create(uint8_t *binary, enum EnvType type)
+env_create(int index, enum EnvType type)
 {
 	struct Env *env = NULL; 
 
@@ -357,7 +359,7 @@ env_create(uint8_t *binary, enum EnvType type)
 
 	env->env_type = type; 
 
-	load_icode(env, binary); 
+	load_icode(env, user_programs[0][index]); 
 }
 
 //
