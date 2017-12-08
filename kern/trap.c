@@ -90,21 +90,7 @@ static void
 trap_dispatch(struct Trapframe *tf)
 {
     switch (tf->tf_exceptno) {
-	//case T_PGFLT:
-	//    //TODO page_fault_handler(tf); 
-	//    break; 
-	//case IRQ_OFFSET + IRQ_TIMER:
-	//    // TODO lapic_eoi();
-	//    sched_yield();
-	//    break;
-	//case IRQ_OFFSET + IRQ_KBD:
-	//    // TODO kbd_intr();
-	//    break;
-	//case IRQ_OFFSET + IRQ_SERIAL:
-	//    // TODO serial_intr();
-	//    break;
 	case EX_SWI: 
-	    cprintf("syscall\n");
 	    curenv->env_tf.tf_regs[0] = 
 		syscall(
 			tf->tf_regs[0],
@@ -127,55 +113,8 @@ trap_dispatch(struct Trapframe *tf)
     void
 trap(struct Trapframe *tf)
 {
-    // The environment may have set DF and some versions
-    // of GCC rely on DF being clear
-    // asm volatile("cld" ::: "cc");
+	curenv->env_tf = *tf;
 
-    // Halt the CPU if some other CPU has called panic()
-    // extern char *panicstr;
-	// if (panicstr)
- //        asm volatile("hlt");
- //        
-    
-    //print_trapframe(tf);
-
-	// Re-acqurie the big kernel lock if we were halted in
-	// sched_yield()
-	// if (xchg(&thiscpu->cpu_status, CPU_STARTED) == CPU_HALTED)
-	// 	lock_kernel();
-	// // Check that interrupts are disabled.  If this assertion
-	// // fails, DO NOT be tempted to fix it by inserting a "cli" in
-	// // the interrupt path.
-	// assert(!(read_eflags() & FL_IF));
-
-	// if ((tf->tf_cs & 3) == 3) {
-	// 	// Trapped from user mode.
-	// 	// Acquire the big kernel lock before doing any
-	// 	// serious kernel work.
-	// 	// LAB 4: Your code here.
-	// 	assert(curenv);
-	// 	
-	// 	lock_kernel(); 
-
-	// 	// Garbage collect if current enviroment is a zombie
-	// 	if (curenv->env_status == ENV_DYING) {
-	// 		env_free(curenv);
-	// 		curenv = NULL;
-	// 		sched_yield();
-	// 	}
-
-	// 	// Copy trap frame (which is currently on the stack)
-	// 	// into 'curenv->env_tf', so that running the environment
-	// 	// will restart at the trap point.
-	 	curenv->env_tf = *tf;
-	// 	// The trapframe on the stack should be ignored from here on.
-	// 	tf = &curenv->env_tf;
-	// }
-
-	// Record that tf is the last real trapframe so
-	// print_trapframe can print some additional information.
-
-	// Dispatch based on what type of trap occurred
 	trap_dispatch(tf);
 
 	// If we made it to this point, then no other environment was
@@ -185,112 +124,5 @@ trap(struct Trapframe *tf)
 	    env_run(curenv);
 	else
 	    sched_yield();
-	// else
-    //panic("Unhandled exception in kernel!");
 }
 
-/* 
-void
-page_fault_handler(struct Trapframe *tf)
-{
-	uint32_t fault_va;
-
-	// Read processor's CR2 register to find the faulting address
-	fault_va = rcr2();
-
-	// Handle kernel-mode page faults.
-
-	// LAB 3: Your code here.
-	if (tf->tf_cs == GD_KT) {
-		print_trapframe(tf);
-		panic("page fault in kernel");
-	}
-
-	// We've already handled kernel-mode exceptions, so if we get here,
-	// the page fault happened in user mode.
-
-	// Call the environment's page fault upcall, if one exists.  Set up a
-	// page fault stack frame on the user exception stack (below
-	// UXSTACKTOP), then branch to curenv->env_pgfault_upcall.
-	//
-	// The page fault upcall might cause another page fault, in which case
-	// we branch to the page fault upcall recursively, pushing another
-	// page fault stack frame on top of the user exception stack.
-	//
-	// It is convenient for our code which returns from a page fault
-	// (lib/pfentry.S) to have one word of scratch space at the top of the
-	// trap-time stack; it allows us to more easily restore the eip/esp. In
-	// the non-recursive case, we don't have to worry about this because
-	// the top of the regular user stack is free.  In the recursive case,
-	// this means we have to leave an extra word between the current top of
-	// the exception stack and the new stack frame because the exception
-	// stack _is_ the trap-time stack.
-	//
-	// If there's no page fault upcall, the environment didn't allocate a
-	// page for its exception stack or can't write to it, or the exception
-	// stack overflows, then destroy the environment that caused the fault.
-	// Note that the grade script assumes you will first check for the page
-	// fault upcall and print the "user fault va" message below if there is
-	// none.  The remaining three checks can be combined into a single test.
-	//
-	// Hints:
-	//   user_mem_assert() and env_run() are useful here.
-	//   To change what the user environment runs, modify 'curenv->env_tf'
-	//   (the 'tf' variable points at 'curenv->env_tf').
-
-	// LAB 4: Your code here.
-
-	if (!curenv->env_pgfault_upcall) {
-		// Destroy the environment that caused the fault.
-		cprintf("[%08x] user fault va %08x ip %08x\n",
-			curenv->env_id, fault_va, tf->tf_eip);
-		print_trapframe(tf);
-		env_destroy(curenv);
-	}
-	else {
-		uint32_t *uxesp; 
-		if (!(UXSTACKTOP-PGSIZE <= tf->tf_esp && tf->tf_esp <= UXSTACKTOP-1)) 
-			uxesp = (uint32_t *) UXSTACKTOP;
-		else
-			uxesp = ((uint32_t *) tf->tf_esp) - 1; // leave room for recursive calls
-	
-		void *future_uxesp = (void *) (uxesp - 13); 
-		size_t len = UXSTACKTOP - (uint32_t) future_uxesp;
-		static int c = 0;
-
-		user_mem_assert(curenv, future_uxesp, len, PTE_W);
-
-		// construct user trapframe 
-		uxesp--;
-		*uxesp = tf->tf_esp;
-		uxesp--;
-		*uxesp = tf->tf_eflags;
-		uxesp--;
-		*uxesp = tf->tf_eip;
-		uxesp--;
-		*uxesp = tf->tf_regs.reg_eax;
-		uxesp--;
-		*uxesp = tf->tf_regs.reg_ecx;
-		uxesp--;
-		*uxesp = tf->tf_regs.reg_edx;
-		uxesp--;
-		*uxesp = tf->tf_regs.reg_ebx;
-		uxesp--;
-		*uxesp = tf->tf_regs.reg_oesp;
-		uxesp--;
-		*uxesp = tf->tf_regs.reg_ebp;
-		uxesp--;
-		*uxesp = tf->tf_regs.reg_esi;
-		uxesp--;
-		*uxesp = tf->tf_regs.reg_edi;
-		uxesp--;
-		*uxesp = tf->tf_trapno;
-		uxesp--;
-		*uxesp = (uint32_t) fault_va; 
-
-		curenv->env_tf.tf_eip = (uint32_t) curenv->env_pgfault_upcall;
-		curenv->env_tf.tf_esp = (uint32_t) uxesp; 
-		env_run(curenv); 
-	}
-}
-*/
