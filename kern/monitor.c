@@ -23,7 +23,6 @@ struct Command {
 static struct Command commands[] = {
 	{"help", "Display this list of commands", mon_help},
 	{"kerninfo", "Display information about the kernel", mon_kerninfo},
-	{"run", "Run program", mon_run_program}
 };
 
 /***** Implementations of basic kernel monitor commands *****/
@@ -51,22 +50,6 @@ mon_kerninfo(int argc, char **argv, struct Trapframe *tf)
 	cprintf("  end    %08x (virt)  %08x (phys)\n", end, end - KERNBASE);
 	cprintf("Kernel executable memory footprint: %dKB\n",
 		ROUNDUP(end - entry, 1024) / 1024);
-	return 0;
-}
-
-int 
-mon_run_program(int argc, char **argv, struct Trapframe *tf)
-{
-	if (argc < 2) {
-		cprintf("Usage: run program-num\n");
-		return 1;
-	}
-	int program = strtol(argv[1], 0, 10);
-	env_create(program, ENV_TYPE_USER);
-	
-	// yield processor so it can run new environment
-	sched_yield();
-
 	return 0;
 }
 

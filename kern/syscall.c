@@ -430,7 +430,6 @@ syscall(uint32_t syscallno, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4, 
     // Return any appropriate return value.
     // LAB 3: Your code here.
 
-    cprintf("called %d\n", syscallno);
     switch (syscallno) {
 	case SYS_cputs: 
 	    sys_cputs((char *) a1, (size_t) a2); 
