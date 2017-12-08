@@ -3,8 +3,7 @@ OBJDIRS += user
 
 USERLIBS += jos
 
-USER_PROGRAMS := $(OBJDIR)/user/hello \
-		 $(OBJDIR)/user/idle
+USER_PROGRAMS := $(OBJDIR)/user/hello
 
 $(OBJDIR)/user/%.o: user/%.c 
 	@echo + cc[USER] $<
