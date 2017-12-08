@@ -482,33 +482,40 @@ env_destroy(struct Env *e)
 //
 // This function does not return.
 //
-void 
-env_pop_tf(struct Trapframe *tf)
-{
-    uint32_t pc = tf->tf_pc;
-    cprintf("tf pc %x\n", pc);
-	uint32_t cpsr = rcpsr();
-	cpsr |= 0x1f; // switch to system mode
-	lcpsr(cpsr);
-
-	asm volatile(
-		"\tmov sp, %0\n"
-		"\tadd sp, #0\n"
-		"\tpop {r0-r12}\n"
-		"\tmsr cpsr_c #%0\n"
-		"\tb #%0\n"
-		: : "g"(tf), "g" (cpsr & ~0xf), "g"(pc));
-//	asm volatile("mov sp,%0"
-//				 :
-//				 : "r"(tf));
-//	asm volatile("add sp, #8"); // to get pc and exception type off stack
-//	asm volatile("pop {r0-r12}");
-//	asm volatile("msr cpsr_c, %0" : : "r" (cpsr & ~0xf)); // write TTBR0
-//	asm volatile("b =%0"
-//				 :
-//				 : "r"(pc));
-	panic("iret failed"); /* mostly to placate the compiler */
-}
+// void 
+// env_pop_tf(struct Trapframe *tf)
+// {
+//     // uint32_t pc = tf->tf_pc;
+//     // cprintf("tf pc %x\n", pc);
+// 
+// 	// uint32_t cpsr = rcpsr();
+// 	// switch(tf->tf_exceptno) {
+// 	// 	case EXC_UNDEFINED:
+// 	// 		cpsr |= 0x1f; // switch to system mode
+// 	// 		break;
+// 	// 	default:
+// 	// 		cpsr |= 0x1f;
+// 	// }
+// 	// lcpsr(cpsr);
+// 
+// 	asm volatile(
+// 		"ldmia r0!, {lr, r12}\t\n \
+// 		ldmia r0, {r0-r12}^ \t\n \
+// 		nop \t\n \
+// 		movs pc, lr \t\n"
+// 	);
+// 
+// //	asm volatile("mov sp,%0"
+// //				 :
+// //				 : "r"(tf));
+// //	asm volatile("add sp, #8"); // to get pc and exception type off stack
+// //	asm volatile("pop {r0-r12}");
+// //	asm volatile("msr cpsr_c, %0" : : "r" (cpsr & ~0xf)); // write TTBR0
+// //	asm volatile("b =%0"
+// //				 :
+// //				 : "r"(pc));
+// 	panic("env_pop_tf failed"); /* mostly to placate the compiler */
+// }
 
 //
 // Context switch from curenv to env e.
@@ -551,5 +558,6 @@ env_run(struct Env *e)
 	ttbr0 |= (PADDR(curenv->env_pgdir) & ~0x3fff);
 	lttbr0(ttbr0);
 
+	cprintf("env_tf: %x\n", &(curenv->env_tf));
 	env_pop_tf(&(curenv->env_tf));
 }

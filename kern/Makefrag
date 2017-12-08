@@ -21,8 +21,7 @@ KERN_SRCFILES :=	kern/entry.S \
 					kern/kdebug.c \
 					lib/printfmt.c \
 					lib/readline.c \
-					lib/string.c \
-					user/user_programs.c
+					lib/string.c 
 
 # Only build files if they exist.
 KERN_SRCFILES := $(wildcard $(KERN_SRCFILES))
@@ -53,11 +52,13 @@ $(OBJDIR)/kern/%.o: lib/%.c
 	@mkdir -p $(@D)
 	$(V)$(CC) -nostdinc $(KERN_CFLAGS) -c -o $@ $<
 
+user/user_programs.o: user/user_programs.c
+	$(V)$(CC) -nostdinc $(KERN_CFLAGS) -c -o $@ $<
+
 # How to build the kernel itself
-$(KERNELF): $(KERN_OBJFILES) user/user_programs.c kern/kernel.ld 
+$(KERNELF): $(KERN_OBJFILES) user/user_programs.o kern/kernel.ld 
 	@echo + ld $@
-	# $(V)$(LD) -o $@ $(KERN_LDFLAGS) $(KERN_OBJFILES) $(GCC_LIB) $(KERN_BINFILES)
-	$(V)$(CC) -o $@ $(KERN_LDFLAGS) $(KERN_OBJFILES) $(GCC_LIB)
+	$(V)$(CC) -o $@ $(KERN_LDFLAGS) $(KERN_OBJFILES) user/user_programs.o $(GCC_LIB)
 	$(V)$(OBJDUMP) -S $@ > $@.asm
 	$(V)$(NM) -n $@ > $@.sym
 
