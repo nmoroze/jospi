@@ -187,16 +187,11 @@ env_alloc(struct Env **newenv_store, envid_t parent_id)
 	memset(&e->env_tf, 0, sizeof(e->env_tf));
 	uint32_t old_cpsr = rcpsr();
 	uint32_t system_cpsr = old_cpsr | 0x1f;
-	cprintf("setting env sp to USTACKTOP, old mode: %x, ustacktop  %x, new val %x\n", old_cpsr, USTACKTOP, system_cpsr);
 	lcpsr(system_cpsr);
-	cprintf("switched to system cpsr\n");
 	asm volatile("mov sp,%0"
 				 :
 				 : "r"(USTACKTOP));
 	lcpsr(old_cpsr);
-	cprintf("done setting env sp to USTACKTOP\n");
-
-	// You will set e->env_tf.tf_eip later.
 
 	// Clear the page fault handler until user installs one.
 	e->env_pgfault_upcall = 0;
@@ -300,23 +295,18 @@ load_icode(struct Env *e, const char *binary)
 	// LAB 3: Your code here.
 
 	struct Elf *elf = (struct Elf *)binary;
-	cprintf("elf: %08x\n", elf);
 	if (elf->e_magic != ELF_MAGIC)
 		panic("load_icode: invalid ELF");
 
 	struct Proghdr *ph, *eph;
 	ph = (struct Proghdr *)((uint8_t *)elf + elf->e_phoff);
-	cprintf("ph: %08x\n", ph);
 	eph = ph + elf->e_phnum;
 
-			cprintf("load the icode mom\n");
-
-			uint32_t ttbr0 = rttbr0();
-			cprintf("rttbr0 mom: %x\n", ttbr0);
-			ttbr0 &= 0x3fff; // clear first 18 bits
-			ttbr0 |= (PADDR(e->env_pgdir) & ~0x3fff);
-			lttbr0(ttbr0);
-			cprintf("lttbr0 mom\n");
+	// change pgdir
+	uint32_t ttbr0 = rttbr0();
+	ttbr0 &= 0x3fff; // clear first 18 bits
+	ttbr0 |= (PADDR(e->env_pgdir) & ~0x3fff);
+	lttbr0(ttbr0);
 
 	for (; ph < eph; ph++)
 	{
@@ -327,9 +317,8 @@ load_icode(struct Env *e, const char *binary)
 		uintptr_t i;
 		for (i = 0; i < ph->p_filesz; i++)
 		{
-			cprintf("file %d\n", i);
-			uint8_t loadtheicodemom = *((uint8_t *)binary + ph->p_offset + i);
-			*((uint8_t *)(ph->p_va + i)) = loadtheicodemom;
+			uint8_t data = *((uint8_t *)binary + ph->p_offset + i);
+			*((uint8_t *)(ph->p_va + i)) = data; 
 		}
 		for (i = ph->p_filesz; i < ph->p_memsz; i++)
 		{
@@ -343,10 +332,7 @@ load_icode(struct Env *e, const char *binary)
 
 	// Now map one page for the program's initial stack
 	// at virtual address USTACKTOP - PGSIZE.
-
-	// LAB 3: Your code here.
 	region_alloc(e, (void *)USTACKTOP - PGSIZE, PGSIZE);
-	cprintf("done load icode mom\n");
 }
 
 //
@@ -395,7 +381,7 @@ env_free(struct Env *e)
 	}
 
 	// Note the environment's demise.
-	// cprintf("[%08x] free env %08x\n", curenv ? curenv->env_id : 0, e->env_id);
+	cprintf("[%08x] free env %08x\n", curenv ? curenv->env_id : 0, e->env_id);
 
 	// Flush all mapped pages in the user portion of the address space
 	static_assert(UTOP % PTSIZE == 0);
@@ -460,47 +446,6 @@ env_destroy(struct Env *e)
 }
 
 //
-// Restores the register values in the Trapframe with the 'iret' instruction.
-// This exits the kernel and starts executing some environment's code.
-//
-// This function does not return.
-//
-// void 
-// env_pop_tf(struct Trapframe *tf)
-// {
-//     // uint32_t pc = tf->tf_pc;
-//     // cprintf("tf pc %x\n", pc);
-// 
-// 	// uint32_t cpsr = rcpsr();
-// 	// switch(tf->tf_exceptno) {
-// 	// 	case EXC_UNDEFINED:
-// 	// 		cpsr |= 0x1f; // switch to system mode
-// 	// 		break;
-// 	// 	default:
-// 	// 		cpsr |= 0x1f;
-// 	// }
-// 	// lcpsr(cpsr);
-// 
-// 	asm volatile(
-// 		"ldmia r0!, {lr, r12}\t\n \
-// 		ldmia r0, {r0-r12}^ \t\n \
-// 		nop \t\n \
-// 		movs pc, lr \t\n"
-// 	);
-// 
-// //	asm volatile("mov sp,%0"
-// //				 :
-// //				 : "r"(tf));
-// //	asm volatile("add sp, #8"); // to get pc and exception type off stack
-// //	asm volatile("pop {r0-r12}");
-// //	asm volatile("msr cpsr_c, %0" : : "r" (cpsr & ~0xf)); // write TTBR0
-// //	asm volatile("b =%0"
-// //				 :
-// //				 : "r"(pc));
-// 	panic("env_pop_tf failed"); /* mostly to placate the compiler */
-// }
-
-//
 // Context switch from curenv to env e.
 // Note: if this is the first call to env_run, curenv is NULL.
 //
@@ -541,6 +486,5 @@ env_run(struct Env *e)
 	ttbr0 |= (PADDR(curenv->env_pgdir) & ~0x3fff);
 	lttbr0(ttbr0);
 
-	cprintf("env_tf: %x\n", &(curenv->env_tf));
 	env_pop_tf(&(curenv->env_tf));
 }
