@@ -20,8 +20,9 @@ int main() {
 	int b16_len;
 
 	printf("\"");
+	int i;
 	while ((buff_len = fread(buff, 1, BUF_LEN, stdin))) {
-		for(int i = 0; i < buff_len; i++) {
+		for(i = 0; i < buff_len; i++) {
 			printf("\\x%x", *(buff + i));
 		}
 	}

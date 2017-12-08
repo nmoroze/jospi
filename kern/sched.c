@@ -28,23 +28,28 @@ sched_yield(void)
 	// below to halt the cpu.
 
 	// LAB 4: Your code here.
+	cprintf("sched is here mom\n");
 	int curenv_index;
 	if (curenv == NULL) // if we haven't called any envs before
 		curenv_index = -1; 
 	else
 		curenv_index = ENVX(curenv->env_id); 
 
+	cprintf("sched is here mom 2\n");
 	int i; 
 	for (i = 1; i <= NENV; i++) {
+	    cprintf("iter %d\n", i);
 		int env_index = (curenv_index + i) % NENV; 
 		if (envs[env_index].env_status == ENV_RUNNABLE 
 				|| envs[env_index].env_status == ENV_DYING) 
 			env_run(&envs[env_index]); 
 	}
 
+	cprintf("sched is here mom 3\n");
 	if (curenv != NULL && curenv->env_status == ENV_RUNNING) 
 		env_run(curenv); 
 
+	cprintf("sched is here mom 4\n");
 	// sched_halt never returns
 	sched_halt();
 }

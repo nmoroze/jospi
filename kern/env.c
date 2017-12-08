@@ -134,7 +134,7 @@ env_setup_vm(struct Env *e)
 
 	*pgdir_walk(e->env_pgdir, 0, 1) |= PTE_P | PTE_U | PTE_W;
 	int i;
-	for (i = 0; i < 1024; i++)
+	for (i = 0; i < 4096; i++)
 	{
 		e->env_pgdir[i] = kern_pgdir[i];
 	}
@@ -185,6 +185,16 @@ env_alloc(struct Env **newenv_store, envid_t parent_id)
 	// of a prior environment inhabiting this Env structure
 	// from "leaking" into our new environment.
 	memset(&e->env_tf, 0, sizeof(e->env_tf));
+	uint32_t old_cpsr = rcpsr();
+	uint32_t system_cpsr = old_cpsr | 0x1f;
+	cprintf("setting env sp to USTACKTOP, old mode: %x, ustacktop  %x, new val %x\n", old_cpsr, USTACKTOP, system_cpsr);
+	lcpsr(system_cpsr);
+	cprintf("switched to system cpsr\n");
+	asm volatile("mov sp,%0"
+				 :
+				 : "r"(USTACKTOP));
+	lcpsr(old_cpsr);
+	cprintf("done setting env sp to USTACKTOP\n");
 
 	// You will set e->env_tf.tf_eip later.
 
@@ -314,7 +324,7 @@ load_icode(struct Env *e, const char *binary)
 			cprintf("load the icode mom\n");
 
 			ttbr0 = rttbr0();
-			cprintf("rttbr0 mom\n");
+			cprintf("rttbr0 mom: %x\n", ttbr0);
 			ttbr0 &= 0x3fff; // clear first 18 bits
 			ttbr0 |= (PADDR(e->env_pgdir) & ~0x3fff);
 			lttbr0(ttbr0);
@@ -324,11 +334,11 @@ load_icode(struct Env *e, const char *binary)
 
 			cprintf("momm mom\n");
 			ttbr0 = rttbr0();
-			cprintf("rttbr0 mom\n");
+			cprintf("rttbr0 mom: %x\n", ttbr0);
 			ttbr0 &= 0x3fff; // clear first 18 bits
 			ttbr0 |= (PADDR(kern_pgdir) & ~0x3fff);
+			cprintf("lttbr0 mom: %x\n", ttbr0);
 			lttbr0(ttbr0);
-			cprintf("lttbr0 mom\n");
 		}
 		for (i = ph->p_filesz; i < ph->p_memsz; i++)
 		{
@@ -353,6 +363,7 @@ load_icode(struct Env *e, const char *binary)
 
 	// LAB 3: Your code here.
 	region_alloc(e, (void *)USTACKTOP - PGSIZE, PGSIZE);
+	cprintf("done load icode mom\n");
 }
 
 //
@@ -474,35 +485,28 @@ env_destroy(struct Env *e)
 void 
 env_pop_tf(struct Trapframe *tf)
 {
+    uint32_t pc = tf->tf_pc;
+    cprintf("tf pc %x\n", pc);
 	uint32_t cpsr = rcpsr();
-	cpsr &= ~0x1f;
-	switch (tf->tf_exceptno)
-	{
-	case EX_SWI:
-		cpsr |= 0x13;
-		break;
-	case EX_PREFETCH:
-	case EX_DATA:
-		cpsr |= 0x17;
-		break;
-	case EX_IRQ:
-		cpsr |= 0x12;
-		break;
-	default:
-		panic("exceptno not handled");
-	}
-
+	cpsr |= 0x1f; // switch to system mode
 	lcpsr(cpsr);
-	asm volatile("msr cpsr, r0");
 
-	asm volatile("pop {lr}");
-	asm volatile("pop {r0}"); // to get exception type off stack
-	asm volatile("pop {r0-r12}");
-	asm volatile("mrs r0, spsr");
-	asm volatile("msr cpsr, r0");
-	asm volatile("mov pc,%0"
-				 :
-				 : "r"(tf->tf_pc));
+	asm volatile(
+		"\tmov sp, %0\n"
+		"\tadd sp, #0\n"
+		"\tpop {r0-r12}\n"
+		"\tmsr cpsr_c #%0\n"
+		"\tb #%0\n"
+		: : "g"(tf), "g" (cpsr & ~0xf), "g"(pc));
+//	asm volatile("mov sp,%0"
+//				 :
+//				 : "r"(tf));
+//	asm volatile("add sp, #8"); // to get pc and exception type off stack
+//	asm volatile("pop {r0-r12}");
+//	asm volatile("msr cpsr_c, %0" : : "r" (cpsr & ~0xf)); // write TTBR0
+//	asm volatile("b =%0"
+//				 :
+//				 : "r"(pc));
 	panic("iret failed"); /* mostly to placate the compiler */
 }
 

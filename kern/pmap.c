@@ -336,7 +336,7 @@ page_alloc(int alloc_flags)
 	if (page_free_list == NULL)
 		return NULL; 
 
-	cprintf("page_allocs: 0x%x\n", facount);
+	cprintf("     page_allocs: 0x%x\n", facount);
 	facount++;
 
 	struct PageInfo *page = page_free_list;
@@ -344,8 +344,10 @@ page_alloc(int alloc_flags)
 	page->pp_link = NULL; 
 
 	if (alloc_flags & ALLOC_ZERO) {
+	    cprintf("     page_allocs kva: %x\n", page2kva(page));
 		memset(page2kva(page), '\0', PGSIZE*4); 
 	}
+	cprintf("done page_allocs: 0x%x\n", facount);
 	return page;
 }
 
