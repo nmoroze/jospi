@@ -47,6 +47,6 @@ qemu-gdb: $(KERNELF)
 	$(QEMU) $(QEMUOPTS) -s -S
 
 clean:
-	rm -rf $(OBJDIR) qemu.log user/user_programs.c
+	rm -rf $(OBJDIR) qemu.log user/user_programs.c user/uprog_loader
 
 .PHONY: clean all qemu qemu-nox

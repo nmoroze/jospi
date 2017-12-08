@@ -55,3 +55,16 @@ _all_traps:
     
     // trap shouldn't return
     b hang
+
+.global env_pop_tf
+env_pop_tf:
+    // switch to user mode 
+    mrs r1, cpsr          
+    bic r1, r1, #0x1F     
+    orr r1, r1, #0x10     
+    msr spsr, r1 // prepared to context switch on movs         
+
+    ldmia r0!, {lr}
+    ldmia r0!, {r12}
+    ldmia r0, {r0-r12}^
+    movs pc, lr

@@ -18,13 +18,13 @@ $(OBJDIR)/user/%: $(OBJDIR)/user/%.o $(OBJDIR)/lib/entry.o $(USERLIBS:%=$(OBJDIR
 	$(V)$(NM) -n $@.debug > $@.sym
 	$(V)$(OBJCOPY) -R .stab -R .stabstr --add-gnu-debuglink=$(basename $@.debug) $@.debug $@
 
-user/base16: user/base16.c
+user/uprog_loader: user/uprog_loader.c
 	gcc $< -o $@
 
-user/user_programs.c: user/base16 $(USER_PROGRAMS)
+user/user_programs.c: user/uprog_loader $(USER_PROGRAMS)
 	rm -f $@
 	echo "const char *user_programs[] = {" >> $@
 	for program in $(USER_PROGRAMS); do \
-		user/base16 < $$program >> $@; \
+		user/uprog_loader < $$program >> $@; \
 	done
 	echo "};" >> $@
