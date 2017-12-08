@@ -593,6 +593,8 @@ user_mem_check(struct Env *env, const void *va, size_t len, int perm)
 		page_lookup(env->env_pgdir, (void *) addr, &pte); 
 
 		if ((*pte & perm) != perm) {
+		    cprintf("pte %x\n", *pte);
+		    cprintf("perm %x\n", perm);
 			user_mem_check_addr = addr; 
 			return -E_FAULT; 
 		}

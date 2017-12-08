@@ -1,3 +1,6 @@
+#include <inc/memlayout.h>
+#include <inc/mmu.h>
+
 .data
 // Define the global symbols 'envs', 'pages', 'uvpt', and 'uvpd'
 // so that they can be used in C as if they were ordinary global arrays.
