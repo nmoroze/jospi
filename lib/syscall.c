@@ -20,7 +20,24 @@ syscall(int num, int check, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4, 
 	// potentially change the condition codes and arbitrary
 	// memory locations.
 
-    asm volatile("swi 0x0");
+//    asm volatile("swi %1\n"
+//	    : "=r0" (ret)
+//	    : "r0" (num),
+//	      "r1" (a1),
+//	      "r2" (a2),
+//	      "r3" (a3),
+//	      "r4" (a4),
+//	      "r5" (a5)
+//	    : "cc", "memory");
+
+    asm volatile("ldr r0, %0" : : "m" (num));
+    asm volatile("ldr r1, %0" : : "m" (a1));
+    asm volatile("ldr r2, %0" : : "m" (a2));
+    asm volatile("ldr r3, %0" : : "m" (a3));
+    asm volatile("ldr r4, %0" : : "m" (a4));
+    asm volatile("ldr r5, %0" : : "m" (a5));
+    asm volatile("swi #48");
+    asm volatile("str r0, %0" : "=m" (ret));
 	// asm volatile("int %1\n"
 	// 	     : "=a" (ret)
 	// 	     : "i" (T_SYSCALL),
