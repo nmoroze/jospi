@@ -309,6 +309,15 @@ load_icode(struct Env *e, const char *binary)
 	cprintf("ph: %08x\n", ph);
 	eph = ph + elf->e_phnum;
 
+			cprintf("load the icode mom\n");
+
+			uint32_t ttbr0 = rttbr0();
+			cprintf("rttbr0 mom: %x\n", ttbr0);
+			ttbr0 &= 0x3fff; // clear first 18 bits
+			ttbr0 |= (PADDR(e->env_pgdir) & ~0x3fff);
+			lttbr0(ttbr0);
+			cprintf("lttbr0 mom\n");
+
 	for (; ph < eph; ph++)
 	{
 		if (ph->p_type != ELF_PROG_LOAD)
@@ -316,41 +325,15 @@ load_icode(struct Env *e, const char *binary)
 
 		region_alloc(e, (void *)ph->p_va, ph->p_memsz);
 		uintptr_t i;
-		uint32_t ttbr0;
 		for (i = 0; i < ph->p_filesz; i++)
 		{
 			cprintf("file %d\n", i);
 			uint8_t loadtheicodemom = *((uint8_t *)binary + ph->p_offset + i);
-			cprintf("load the icode mom\n");
-
-			ttbr0 = rttbr0();
-			cprintf("rttbr0 mom: %x\n", ttbr0);
-			ttbr0 &= 0x3fff; // clear first 18 bits
-			ttbr0 |= (PADDR(e->env_pgdir) & ~0x3fff);
-			lttbr0(ttbr0);
-			cprintf("lttbr0 mom\n");
-
 			*((uint8_t *)(ph->p_va + i)) = loadtheicodemom;
-
-			cprintf("momm mom\n");
-			ttbr0 = rttbr0();
-			cprintf("rttbr0 mom: %x\n", ttbr0);
-			ttbr0 &= 0x3fff; // clear first 18 bits
-			ttbr0 |= (PADDR(kern_pgdir) & ~0x3fff);
-			cprintf("lttbr0 mom: %x\n", ttbr0);
-			lttbr0(ttbr0);
 		}
 		for (i = ph->p_filesz; i < ph->p_memsz; i++)
 		{
-			ttbr0 = rttbr0();
-			ttbr0 &= 0x3fff; // clear first 18 bits
-			ttbr0 |= (PADDR(e->env_pgdir) & ~0x3fff);
-			lttbr0(ttbr0);
 			*((uint8_t *)(ph->p_va + i)) = 0;
-			ttbr0 = rttbr0();
-			ttbr0 &= 0x3fff; // clear first 18 bits
-			ttbr0 |= (PADDR(kern_pgdir) & ~0x3fff);
-			lttbr0(ttbr0);
 		}
 		invlpg(NULL);
 	}
