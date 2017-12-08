@@ -491,13 +491,13 @@ env_pop_tf(struct Trapframe *tf)
 	cpsr |= 0x1f; // switch to system mode
 	lcpsr(cpsr);
 
-	asm volatile(
-		"\tmov sp, %0\n"
-		"\tadd sp, #0\n"
-		"\tpop {r0-r12}\n"
-		"\tmsr cpsr_c #%0\n"
-		"\tb #%0\n"
-		: : "g"(tf), "g" (cpsr & ~0xf), "g"(pc));
+	//asm volatile(
+	//	"\tmov sp, %0\n"
+	//	"\tadd sp, #0\n"
+	//	"\tpop {r0-r12}\n"
+	//	"\tmsr cpsr_c #%0\n"
+	//	"\tb #%0\n"
+	//	: : "g"(tf), "g" (cpsr & ~0xf), "g"(pc));
 //	asm volatile("mov sp,%0"
 //				 :
 //				 : "r"(tf));
