@@ -30,3 +30,6 @@
 
 #define PTE_ADDR(pte)	((physaddr_t) (pte) & ~0xFFF)
 
+
+// CPSR Flags
+//

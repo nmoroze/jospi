@@ -6,8 +6,8 @@
 #include <kern/trap.h>
 #include <kern/console.h>
 #include <kern/monitor.h>
-// #include <kern/env.h>
-// #include <kern/syscall.h>
+#include <kern/env.h>
+#include <kern/syscall.h>
 // #include <kern/sched.h>
 // #include <kern/kclock.h>
 // #include <kern/picirq.h>
@@ -86,72 +86,56 @@ print_regs(uint32_t regs[12])
     }
 }
 
-/* 
 static void
 trap_dispatch(struct Trapframe *tf)
 {
-	// Handle processor exceptions.
-
-	// Handle spurious interrupts
-	// The hardware sometimes raises these because of noise on the
-	// IRQ line or other reasons. We don't care.
-	if (tf->tf_trapno == IRQ_OFFSET + IRQ_SPURIOUS) {
-		cprintf("Spurious interrupt on irq 7\n");
-		print_trapframe(tf);
+    switch (tf->tf_exceptno) {
+	//case T_PGFLT:
+	//    //TODO page_fault_handler(tf); 
+	//    break; 
+	case T_BRKPT:
+	case T_DEBUG:
+	    monitor(tf); 
+	    break;
+	//case IRQ_OFFSET + IRQ_TIMER:
+	//    // TODO lapic_eoi();
+	//    sched_yield();
+	//    break;
+	//case IRQ_OFFSET + IRQ_KBD:
+	//    // TODO kbd_intr();
+	//    break;
+	//case IRQ_OFFSET + IRQ_SERIAL:
+	//    // TODO serial_intr();
+	//    break;
+	case T_SYSCALL: 
+	    curenv->env_tf.tf_regs[0] = 
+		syscall(
+			tf->tf_regs[0],
+			tf->tf_regs[1],
+			tf->tf_regs[2], 
+			tf->tf_regs[3],
+			tf->tf_regs[3],
+			tf->tf_regs[4]);
+	    break;
+	default:
+	    // Unexpected trap: The user process or the kernel has a bug.
+	    print_trapframe(tf);
+	    panic("unexpected trap");
+		env_destroy(curenv);
 		return;
-	}
-
-	switch (tf->tf_trapno) {
-		case T_PGFLT:
-			page_fault_handler(tf); 
-			break; 
-		case T_BRKPT:
-		case T_DEBUG:
-			monitor(tf); 
-			break;
-		case IRQ_OFFSET + IRQ_TIMER:
-			lapic_eoi();
-			sched_yield();
-			break;
-		case IRQ_OFFSET + IRQ_KBD:
-			kbd_intr();
-			break;
-		case IRQ_OFFSET + IRQ_SERIAL:
-			serial_intr();
-			break;
-		case T_SYSCALL: 
-			curenv->env_tf.tf_regs.reg_eax = 
-				syscall(
-						tf->tf_regs.reg_eax,
-						tf->tf_regs.reg_edx,
-						tf->tf_regs.reg_ecx, 
-						tf->tf_regs.reg_ebx,
-						tf->tf_regs.reg_edi,
-						tf->tf_regs.reg_esi);
-			break;
-		default:
-			// Unexpected trap: The user process or the kernel has a bug.
-			print_trapframe(tf);
-			if (tf->tf_cs == GD_KT)
-				panic("unhandled trap in kernel");
-			else {
-				env_destroy(curenv);
-				return;
-			}
-	}
+    }
 
 }
-*/
 
-void
+    void
 trap(struct Trapframe *tf)
 {
-	// The environment may have set DF and some versions
-	// of GCC rely on DF being clear
-	// asm volatile("cld" ::: "cc");
+    // The environment may have set DF and some versions
+    // of GCC rely on DF being clear
+    // asm volatile("cld" ::: "cc");
 
-	// Halt the CPU if some other CPU has called panic()
-	// extern char *panicstr;
+    // Halt the CPU if some other CPU has called panic()
+    // extern char *panicstr;
 	// if (panicstr)
  //        asm volatile("hlt");
  //        
@@ -186,7 +170,7 @@ trap(struct Trapframe *tf)
 	// 	// Copy trap frame (which is currently on the stack)
 	// 	// into 'curenv->env_tf', so that running the environment
 	// 	// will restart at the trap point.
-	// 	curenv->env_tf = *tf;
+	 	curenv->env_tf = *tf;
 	// 	// The trapframe on the stack should be ignored from here on.
 	// 	tf = &curenv->env_tf;
 	// }
@@ -195,7 +179,7 @@ trap(struct Trapframe *tf)
 	// print_trapframe can print some additional information.
 
 	// Dispatch based on what type of trap occurred
-	// trap_dispatch(tf);
+	trap_dispatch(tf);
 
 	// If we made it to this point, then no other environment was
 	// scheduled, so we should return to the current environment
