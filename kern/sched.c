@@ -28,28 +28,23 @@ sched_yield(void)
 	// below to halt the cpu.
 
 	// LAB 4: Your code here.
-	cprintf("sched is here mom\n");
 	int curenv_index;
 	if (curenv == NULL) // if we haven't called any envs before
 		curenv_index = -1; 
 	else
 		curenv_index = ENVX(curenv->env_id); 
 
-	cprintf("sched is here mom 2\n");
 	int i; 
 	for (i = 1; i <= NENV; i++) {
-	    cprintf("iter %d\n", i);
 		int env_index = (curenv_index + i) % NENV; 
 		if (envs[env_index].env_status == ENV_RUNNABLE 
 				|| envs[env_index].env_status == ENV_DYING) 
 			env_run(&envs[env_index]); 
 	}
 
-	cprintf("sched is here mom 3\n");
 	if (curenv != NULL && curenv->env_status == ENV_RUNNING) 
 		env_run(curenv); 
 
-	cprintf("sched is here mom 4\n");
 	// sched_halt never returns
 	sched_halt();
 }
@@ -78,24 +73,10 @@ sched_halt(void)
 
 	// Mark that no environment is running on this CPU
 	curenv = NULL;
-	    uint32_t ttbr0 = rttbr0();
-	    ttbr0 &= 0x3fff; // clear first 18 bits
-	    ttbr0 |= (PADDR(kern_pgdir) & ~0x3fff);
-	    lttbr0(ttbr0);
-
-
-	// Reset stack pointer, enable interrupts and then halt.
-// TODO?????????
-////////////////////////	asm volatile (
-////////////////////////		"movl $0, %%ebp\n"
-////////////////////////		"movl %0, %%esp\n"
-////////////////////////		"pushl $0\n"
-////////////////////////		"pushl $0\n"
-////////////////////////		// Uncomment the following line after completing exercise 13
-////////////////////////		"sti\n"
-////////////////////////		"1:\n"
-////////////////////////		"hlt\n"
-////////////////////////		"jmp 1b\n"
-////////////////////////	: : "a" (thiscpu->cpu_ts.ts_esp0));
+	uint32_t ttbr0 = rttbr0();
+	ttbr0 &= 0x3fff; // clear first 18 bits
+	ttbr0 |= (PADDR(kern_pgdir) & ~0x3fff);
+	lttbr0(ttbr0);
+	panic("Halted!");
 }
 

@@ -24,7 +24,6 @@ static struct PageInfo *page_free_list;	// Free list of physical pages
 
 static void mem_init_mp(void);
 static void boot_map_region(pde_t *pgdir, uintptr_t va, size_t size, physaddr_t pa, int perm);
-/////////static void check_page_free_list(bool only_low_memory);
 static void check_page_alloc(void);
 static void check_kern_pgdir(void);
 static physaddr_t check_va2pa(pde_t *pgdir, uintptr_t va);
@@ -201,10 +200,8 @@ mem_init(void)
 	boot_map_region(kern_pgdir, (uintptr_t) MMIOBASE,
 		MMIOLIM-MMIOBASE, IOPHYSMEM, PTE_W);
 
-	// Initialize the SMP-related parts of the memory map
-	//////////////////mem_init_mp();
 	// Check that the initial page directory has been set up correctly.
-	///////check_kern_pgdir();
+	check_kern_pgdir();
 
 	// Switch from the minimal entry page directory to the full kern_pgdir
 	// page table we just created.	Our instruction pointer should be
@@ -213,55 +210,17 @@ mem_init(void)
 	//
 	// If the machine reboots at this point, you've probably set up your
 	// kern_pgdir wrong.
-	//lcr3(PADDR(kern_pgdir));
+
 	uint32_t ttbr0 = rttbr0();
 	ttbr0 &= 0x3fff; // clear first 18 bits
 	ttbr0 |= (PADDR(kern_pgdir) & ~0x3fff);
 	lttbr0(ttbr0);
 	invlpg(NULL);
 
-	//////////////////check_page_free_list(0);
-
-	// entry.S set the really important flags in cr0 (including enabling
-	// paging).  Here we configure the rest of the flags that we care about.
-	//////cr0 = rcr0();
-	//////cr0 |= CR0_PE|CR0_PG|CR0_AM|CR0_WP|CR0_NE|CR0_MP;
-	//////cr0 &= ~(CR0_TS|CR0_EM);
-	//////lcr0(cr0);
-
-	// Some more checks, only possible after kern_pgdir is installed.
-	// check_page_installed_pgdir();
+	// didn't have a chance to update these checks
+	//check_page_free_list(0);
+	//check_page_installed_pgdir();
 }
-
-// Modify mappings in kern_pgdir to support SMP
-//   - Map the per-CPU stacks in the region [KSTACKTOP-PTSIZE, KSTACKTOP)
-//
-///////////////////////static void
-///////////////////////mem_init_mp(void)
-///////////////////////{
-///////////////////////	// Map per-CPU stacks starting at KSTACKTOP, for up to 'NCPU' CPUs.
-///////////////////////	//
-///////////////////////	// For CPU i, use the physical memory that 'percpu_kstacks[i]' refers
-///////////////////////	// to as its kernel stack. CPU i's kernel stack grows down from virtual
-///////////////////////	// address kstacktop_i = KSTACKTOP - i * (KSTKSIZE + KSTKGAP), and is
-///////////////////////	// divided into two pieces, just like the single stack you set up in
-///////////////////////	// mem_init:
-///////////////////////	//     * [kstacktop_i - KSTKSIZE, kstacktop_i)
-///////////////////////	//          -- backed by physical memory
-///////////////////////	//     * [kstacktop_i - (KSTKSIZE + KSTKGAP), kstacktop_i - KSTKSIZE)
-///////////////////////	//          -- not backed; so if the kernel overflows its stack,
-///////////////////////	//             it will fault rather than overwrite another CPU's stack.
-///////////////////////	//             Known as a "guard page".
-///////////////////////	//     Permissions: kernel RW, user NONE
-///////////////////////	//
-///////////////////////	// LAB 4: Your code here:
-///////////////////////
-///////////////////////	int i;
-///////////////////////	for (i = 0; i < NCPU; i++) {
-///////////////////////		uintptr_t va = KSTACKTOP - ((i + 1) * KSTKSIZE + i * KSTKGAP);
-///////////////////////		boot_map_region(kern_pgdir, va, KSTKSIZE, PADDR(percpu_kstacks[i]), PTE_W); 
-///////////////////////	}
-///////////////////////}
 
 // --------------------------------------------------------------
 // Tracking of physical pages.
@@ -307,7 +266,7 @@ page_init(void)
 	int io_physmem = ROUNDDOWN(PGNUM(IOPHYSMEM), 4);
 
 	size_t i;
-	// randomly searched to get 0x13200
+	// this breaks if i starts too high - not entirely sure why 
 	for (i = 0x13200; i >= kernel_end; i-=4) {
 		pages[i].pp_ref = 0;
 		pages[i].pp_link = page_free_list;
@@ -327,8 +286,6 @@ page_init(void)
 // Returns NULL if out of free memory.
 //
 // Hint: use page2kva and memset
-
-static int facount = 1;
 struct PageInfo *
 page_alloc(int alloc_flags)
 {
@@ -336,18 +293,13 @@ page_alloc(int alloc_flags)
 	if (page_free_list == NULL)
 		return NULL; 
 
-	cprintf("     page_allocs: 0x%x\n", facount);
-	facount++;
-
 	struct PageInfo *page = page_free_list;
 	page_free_list = page_free_list->pp_link; 
 	page->pp_link = NULL; 
 
 	if (alloc_flags & ALLOC_ZERO) {
-	    cprintf("     page_allocs kva: %x\n", page2kva(page));
 		memset(page2kva(page), '\0', PGSIZE*4); 
 	}
-	cprintf("done page_allocs: 0x%x\n", facount);
 	return page;
 }
 
@@ -361,9 +313,6 @@ page_free(struct PageInfo *pp)
 	// Fill this function in
 	// Hint: You may want to panic if pp->pp_ref is nonzero or
 	// pp->pp_link is not NULL.
-	cprintf("page_free: %d\n", facount);
-	facount--;
-
 	if (pp->pp_ref != 0 || pp->pp_link != NULL) {
 		panic("page_free: page not free!");
 	}
@@ -560,8 +509,8 @@ void
 tlb_invalidate(pde_t *pgdir, void *va)
 {
 	// Flush the entry only if we're modifying the current address space.
-	////////////////////if (!curenv || curenv->env_pgdir == pgdir)
-	invlpg(va);
+	if (!curenv || curenv->env_pgdir == pgdir)
+		invlpg(va);
 }
 
 //
@@ -641,8 +590,7 @@ user_mem_check(struct Env *env, const void *va, size_t len, int perm)
 			return -E_FAULT; 
 		}
 		pte_t *pte; 
-		//////////////////page_lookup(env->env_pgdir, (void *) addr, &pte); 
-		//cprintf("user_mem_check: pte_perm=%d perm_parameter=%d\n", (*pte & 0x0111), perm);
+		page_lookup(env->env_pgdir, (void *) addr, &pte); 
 
 		if ((*pte & perm) != perm) {
 			user_mem_check_addr = addr; 
@@ -675,69 +623,6 @@ user_mem_assert(struct Env *env, const void *va, size_t len, int perm)
 // --------------------------------------------------------------
 
 //
-// Check that the pages on the page_free_list are reasonable.
-//
-/////////////////static void
-/////////////////check_page_free_list(bool only_low_memory)
-/////////////////{
-/////////////////	struct PageInfo *pp;
-/////////////////	unsigned pdx_limit = only_low_memory ? 1 : NPDENTRIES;
-/////////////////	int nfree_basemem = 0, nfree_extmem = 0;
-/////////////////	char *first_free_page;
-/////////////////
-/////////////////	if (!page_free_list)
-/////////////////		panic("'page_free_list' is a null pointer!");
-/////////////////
-/////////////////	if (only_low_memory) {
-/////////////////		// Move pages with lower addresses first in the free
-/////////////////		// list, since entry_pgdir does not map all pages.
-/////////////////		struct PageInfo *pp1, *pp2;
-/////////////////		struct PageInfo **tp[2] = { &pp1, &pp2 };
-/////////////////		for (pp = page_free_list; pp; pp = pp->pp_link) {
-/////////////////			int pagetype = PDX(page2pa(pp)) >= pdx_limit;
-/////////////////			*tp[pagetype] = pp;
-/////////////////			tp[pagetype] = &pp->pp_link;
-/////////////////		}
-/////////////////		*tp[1] = 0;
-/////////////////		*tp[0] = pp2;
-/////////////////		page_free_list = pp1;
-/////////////////	}
-/////////////////
-/////////////////	// if there's a page that shouldn't be on the free list,
-/////////////////	// try to make sure it eventually causes trouble.
-/////////////////	for (pp = page_free_list; pp; pp = pp->pp_link)
-/////////////////		if (PDX(page2pa(pp)) < pdx_limit)
-/////////////////			memset(page2kva(pp), 0x97, 128);
-/////////////////
-/////////////////	first_free_page = (char *) boot_alloc(0);
-/////////////////	for (pp = page_free_list; pp; pp = pp->pp_link) {
-/////////////////		// check that we didn't corrupt the free list itself
-/////////////////		assert(pp >= pages);
-/////////////////		assert(pp < pages + npages);
-/////////////////		assert(((char *) pp - (char *) pages) % sizeof(*pp) == 0);
-/////////////////
-/////////////////		// check a few pages that shouldn't be on the free list
-/////////////////		assert(page2pa(pp) != 0);
-/////////////////		assert(page2pa(pp) != IOPHYSMEM);
-/////////////////		assert(page2pa(pp) != EXTPHYSMEM - PGSIZE);
-/////////////////		assert(page2pa(pp) != EXTPHYSMEM);
-/////////////////		assert(page2pa(pp) < EXTPHYSMEM || (char *) page2kva(pp) >= first_free_page);
-/////////////////		// (new test for lab 4)
-/////////////////		assert(page2pa(pp) != MPENTRY_PADDR);
-/////////////////
-/////////////////		if (page2pa(pp) < EXTPHYSMEM)
-/////////////////			++nfree_basemem;
-/////////////////		else
-/////////////////			++nfree_extmem;
-/////////////////	}
-/////////////////
-/////////////////	assert(nfree_basemem > 0);
-/////////////////	assert(nfree_extmem > 0);
-/////////////////
-/////////////////	cprintf("check_page_free_list() succeeded!\n");
-/////////////////}
-
-//
 // Check the physical page allocator (page_alloc(), page_free(),
 // and page_init()).
 //
@@ -756,7 +641,6 @@ check_page_alloc(void)
 	// check number of free pages
 	for (pp = page_free_list, nfree = 0; pp; pp = pp->pp_link)
 		++nfree;
-	cprintf("nfree: %d\n", nfree);
 
 	// should be able to allocate three pages
 	pp0 = pp1 = pp2 = 0;
@@ -811,7 +695,6 @@ check_page_alloc(void)
 	// number of free pages should be the same
 	for (pp = page_free_list; pp; pp = pp->pp_link)
 		--nfree;
-	cprintf("nfree: %d\n", nfree);
 	assert(nfree == 0);
 
 	cprintf("check_page_alloc() succeeded!\n");
@@ -838,26 +721,15 @@ check_kern_pgdir(void)
 	for (i = 0; i < n; i += PGSIZE)
 		assert(check_va2pa(pgdir, UPAGES + i) == PADDR(pages) + i);
 
-	/////////// check envs array (new test for lab 3)
-	/////////n = ROUNDUP(NENV*sizeof(struct Env), PGSIZE);
-	/////////for (i = 0; i < n; i += PGSIZE)
-	/////////	assert(check_va2pa(pgdir, UENVS + i) == PADDR(envs) + i);
+	// check envs array
+	n = ROUNDUP(NENV*sizeof(struct Env), PGSIZE);
+	for (i = 0; i < n; i += PGSIZE)
+		assert(check_va2pa(pgdir, UENVS + i) == PADDR(envs) + i);
 
 	// check phys mem
 	for (i = 0; i < npages * PGSIZE; i += PGSIZE) {
 		assert(check_va2pa(pgdir, KERNBASE + i) == i);
 	}
-
-	// check kernel stack
-	// (updated in lab 4 to check per-CPU kernel stacks)
-	///////////////for (n = 0; n < NCPU; n++) {
-	///////////////	uint32_t base = KSTACKTOP - (KSTKSIZE + KSTKGAP) * (n + 1);
-	///////////////	for (i = 0; i < KSTKSIZE; i += PGSIZE)
-	///////////////		assert(check_va2pa(pgdir, base + KSTKGAP + i)
-	///////////////			== PADDR(percpu_kstacks[n]) + i);
-	///////////////	for (i = 0; i < KSTKGAP; i += PGSIZE)
-	///////////////		assert(check_va2pa(pgdir, base + i) == ~0);
-	///////////////}
 
 	// check PDE permissions
 	for (i = 0; i < NPDENTRIES; i++) {
@@ -865,7 +737,7 @@ check_kern_pgdir(void)
 		case PDX(UVPT):
 		case PDX(KSTACKTOP-1):
 		case PDX(UPAGES):
-//		case PDX(UENVS):
+		case PDX(UENVS):
 		case PDX(MMIOBASE):
 			assert(pgdir[i] & PDE_P);
 			break;

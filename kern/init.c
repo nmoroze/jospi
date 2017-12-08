@@ -28,9 +28,10 @@ void arm_init(uint32_t r0, uint32_t r1, uint32_t atags)
 	mem_init();
 	env_init();
 
-	// pic_init();
+	// IRQs currently untested 
+	// pic_init(); 
+
 	env_create(0, ENV_TYPE_USER);
-	
 	sched_yield();
 	
 	panic("Shouldn't return from arm_init");
@@ -55,12 +56,8 @@ _panic(const char *file, int line, const char *fmt,...)
 		goto dead;
 	panicstr = fmt;
 
-	// Be extra sure that the machine is in as reasonable state
-	// asm volatile("cli; cld");
-
 	va_start(ap, fmt);
 	cprintf("kernel panic on CPU %d at %s:%d: ", 0, file, line);
-	//cprintf("kernel panic on CPU %d at %s:%d: ", cpunum(), file, line);
 	vcprintf(fmt, ap);
 	cprintf("\n");
 	va_end(ap);
