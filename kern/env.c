@@ -141,7 +141,7 @@ env_setup_vm(struct Env *e)
 
 	// UVPT maps the env's own page table read-only.
 	// Permissions: kernel R, user R
-	e->env_pgdir[PDX(UVPT)] = PADDR(e->env_pgdir) | PTE_P | PTE_U;
+	e->env_pgdir[PDX(UVPT)] = PADDR(e->env_pgdir) | PDE_P;
 
 	return 0;
 }
@@ -389,7 +389,7 @@ env_free(struct Env *e)
 	{
 
 		// only look at mapped page tables
-		if (!(e->env_pgdir[pdeno] & PTE_P))
+		if (!(e->env_pgdir[pdeno] & PDE_P))
 			continue;
 
 		// find the pa and va of the page table

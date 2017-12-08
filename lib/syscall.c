@@ -36,7 +36,7 @@ syscall(int num, int check, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4, 
     asm volatile("ldr r3, %0" : : "m" (a3));
     asm volatile("ldr r4, %0" : : "m" (a4));
     asm volatile("ldr r5, %0" : : "m" (a5));
-    asm volatile("swi #48");
+    asm volatile("swi #8");
     asm volatile("str r0, %0" : "=m" (ret));
 	// asm volatile("int %1\n"
 	// 	     : "=a" (ret)
@@ -49,8 +49,8 @@ syscall(int num, int check, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4, 
 	// 	       "S" (a5)
 	// 	     : "cc", "memory");
 
-	if(check && ret > 0)
-		panic("syscall %d returned %d (> 0)", num, ret);
+	//if(check && ret > 0)
+	//	panic("syscall %d returned %d (> 0)", num, ret);
 
 	return ret;
 }

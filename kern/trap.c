@@ -8,7 +8,7 @@
 #include <kern/monitor.h>
 #include <kern/env.h>
 #include <kern/syscall.h>
-// #include <kern/sched.h>
+#include <kern/sched.h>
 // #include <kern/kclock.h>
 // #include <kern/picirq.h>
 // #include <kern/cpu.h>
@@ -93,10 +93,6 @@ trap_dispatch(struct Trapframe *tf)
 	//case T_PGFLT:
 	//    //TODO page_fault_handler(tf); 
 	//    break; 
-	case T_BRKPT:
-	case T_DEBUG:
-	    monitor(tf); 
-	    break;
 	//case IRQ_OFFSET + IRQ_TIMER:
 	//    // TODO lapic_eoi();
 	//    sched_yield();
@@ -107,7 +103,8 @@ trap_dispatch(struct Trapframe *tf)
 	//case IRQ_OFFSET + IRQ_SERIAL:
 	//    // TODO serial_intr();
 	//    break;
-	case T_SYSCALL: 
+	case EX_SWI: 
+	    cprintf("syscall\n");
 	    curenv->env_tf.tf_regs[0] = 
 		syscall(
 			tf->tf_regs[0],
@@ -140,7 +137,7 @@ trap(struct Trapframe *tf)
  //        asm volatile("hlt");
  //        
     
-    print_trapframe(tf);
+    //print_trapframe(tf);
 
 	// Re-acqurie the big kernel lock if we were halted in
 	// sched_yield()
@@ -184,10 +181,12 @@ trap(struct Trapframe *tf)
 	// If we made it to this point, then no other environment was
 	// scheduled, so we should return to the current environment
 	// if doing so makes sense.
-	// if (curenv && curenv->env_status == ENV_RUNNING)
-	// 	env_run(curenv);
+	if (curenv && curenv->env_status == ENV_RUNNING)
+	    env_run(curenv);
+	else
+	    sched_yield();
 	// else
-    panic("Unhandled exception in kernel!");
+    //panic("Unhandled exception in kernel!");
 }
 
 /* 
